@@ -102,6 +102,20 @@ public sealed class NowPlayingTests
     }
 
     [TestMethod]
+    public void NowPlayingViewModelClearsTrackAfterSourceStaysClosed()
+    {
+        var viewModel = new BluetoothMonitor.Models.NowPlayingOverlayViewModel();
+        viewModel.Apply(new NowPlayingSnapshot("Song", "Artist", "Player", ""));
+
+        for (var i = 0; i < BluetoothMonitor.Models.NowPlayingOverlayViewModel.MissesBeforeClear; i++)
+            viewModel.Apply(null);
+
+        Assert.AreEqual("", viewModel.Title);
+        Assert.IsFalse(viewModel.HasTrack);
+        Assert.IsFalse(viewModel.IsVisible);
+    }
+
+    [TestMethod]
     public void PopularAnimeThemes_FindsDirectMatches()
     {
         var matchGurenge = PopularAnimeThemes.FindMatch("Gurenge", "LiSA");

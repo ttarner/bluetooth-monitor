@@ -13,6 +13,14 @@ public sealed class NowPlayingOverlayViewModel : INotifyPropertyChanged
     private string _romajiTitle = "";
     private string _appName = "";
     private string _mediaTag = "";
+    private int _consecutiveMisses;
+
+    /// <summary>
+    /// How many consecutive empty lookups are tolerated before the last track
+    /// is cleared. Rides out transient media-session hiccups without keeping a
+    /// closed source on screen forever.
+    /// </summary>
+    public const int MissesBeforeClear = 3;
 
     public bool IsEnabled { get => _isEnabled; set { if (Set(ref _isEnabled, value)) OnPropertyChanged(nameof(IsVisible)); } }
     public bool IsVisible => IsEnabled && HasTrack;
@@ -45,13 +53,28 @@ public sealed class NowPlayingOverlayViewModel : INotifyPropertyChanged
     public void Apply(NowPlayingSnapshot? snapshot)
     {
         if (snapshot is null)
+        {
+            if (++_consecutiveMisses >= MissesBeforeClear)
+                Clear();
             return;
+        }
 
+        _consecutiveMisses = 0;
         Title = snapshot.Title;
         Artist = snapshot.Artist;
         RomajiTitle = snapshot.RomajiTitle;
         AppName = snapshot.AppName;
         MediaTag = snapshot.MediaTag;
+        OnPropertyChanged(nameof(IsVisible));
+    }
+
+    private void Clear()
+    {
+        Title = "";
+        Artist = "";
+        RomajiTitle = "";
+        AppName = "";
+        MediaTag = "";
         OnPropertyChanged(nameof(IsVisible));
     }
 

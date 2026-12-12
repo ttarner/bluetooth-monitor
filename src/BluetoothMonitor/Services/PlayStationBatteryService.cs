@@ -1,6 +1,8 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using Microsoft.Win32.SafeHandles;
 
 namespace BluetoothMonitor.Services;
@@ -17,6 +19,13 @@ public sealed class PlayStationBatteryService : IDisposable
     private const ushort DualShock4V2ProductId = 0x09CC;
     private const ushort DualSenseProductId = 0x0CE6;
     private const ushort DualSenseEdgeProductId = 0x0DF2;
+    private const int ErrorAccessDenied = 5;
+
+    // Matches both USB ("vid_054c&pid_09cc") and Bluetooth
+    // ("vid&0002054c_pid&09cc") HID interface paths.
+    private static readonly Regex VidPidPattern = new(
+        @"vid[_&](?:[0-9a-f]{4})?([0-9a-f]{4})[_&]pid[_&]([0-9a-f]{4})",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private readonly CancellationTokenSource _cancellation = new();
     private Task? _monitorTask;
@@ -104,7 +113,11 @@ public sealed class PlayStationBatteryService : IDisposable
         {
             if (handle.IsInvalid)
             {
-                ReportDiagnostic($"PlayStation reader: {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
+                var error = Marshal.GetLastWin32Error();
+                ReportDiagnostic(error == ErrorAccessDenied
+                    ? "PlayStation reader: access denied to the controller. It is probably hidden by HidHide " +
+                      "(used by DSX/DS4Windows); add BluetoothMonitor.exe to HidHide's allowed applications."
+                    : $"PlayStation reader: {new Win32Exception(error).Message}");
                 return;
             }
 
@@ -205,6 +218,9 @@ public sealed class PlayStationBatteryService : IDisposable
 
     private void ReportDiagnostic(string message)
     {
+        if (message != LastDiagnostic)
+            SimpleLogger.Log(message);
+
         LastDiagnostic = message;
         DiagnosticMessage?.Invoke(this, message);
     }
@@ -353,7 +369,34 @@ public sealed class PlayStationBatteryService : IDisposable
         }
     }
 
-    private static bool IsSupportedController(string path)
+    private static bool IsSupportedController(string path) =>
+        TryGetControllerKindFromPath(path, out var kind)
+            ? kind != PlayStationControllerKind.Unknown
+            : IsSupportedControllerByAttributes(path);
+
+    internal static bool TryGetControllerKindFromPath(string path, out PlayStationControllerKind kind)
+    {
+        kind = PlayStationControllerKind.Unknown;
+        var match = VidPidPattern.Match(path);
+        if (!match.Success) return false;
+
+        var vendorId = ushort.Parse(match.Groups[1].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        var productId = ushort.Parse(match.Groups[2].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        kind = GetControllerKind(vendorId, productId);
+        return true;
+    }
+
+    private static PlayStationControllerKind GetControllerKind(ushort vendorId, ushort productId) =>
+        vendorId != SonyVendorId
+            ? PlayStationControllerKind.Unknown
+            : productId switch
+            {
+                DualShock4V1ProductId or DualShock4V2ProductId => PlayStationControllerKind.DualShock4,
+                DualSenseProductId or DualSenseEdgeProductId => PlayStationControllerKind.DualSense,
+                _ => PlayStationControllerKind.Unknown
+            };
+
+    private static bool IsSupportedControllerByAttributes(string path)
     {
         using var handle = CreateFile(
             path,
@@ -373,6 +416,9 @@ public sealed class PlayStationBatteryService : IDisposable
 
     private static PlayStationControllerKind GetControllerKind(string path)
     {
+        if (TryGetControllerKindFromPath(path, out var pathKind))
+            return pathKind;
+
         using var handle = CreateFile(
             path,
             0,
@@ -388,12 +434,7 @@ public sealed class PlayStationBatteryService : IDisposable
         if (!HidD_GetAttributes(handle, ref attributes))
             return PlayStationControllerKind.Unknown;
 
-        return attributes.ProductId switch
-        {
-            DualShock4V1ProductId or DualShock4V2ProductId => PlayStationControllerKind.DualShock4,
-            DualSenseProductId or DualSenseEdgeProductId => PlayStationControllerKind.DualSense,
-            _ => PlayStationControllerKind.Unknown
-        };
+        return GetControllerKind(attributes.VendorId, attributes.ProductId);
     }
 
     private static bool TryGetInputReportLength(SafeFileHandle handle, out int reportLength, out string? error)

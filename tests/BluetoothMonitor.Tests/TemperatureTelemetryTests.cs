@@ -7,6 +7,14 @@ namespace BluetoothMonitor.Tests;
 public sealed class TemperatureTelemetryTests
 {
     [TestMethod]
+    public void ThermalZoneConversion_HandlesKelvinAndTenthsOfKelvin()
+    {
+        Assert.AreEqual(27.85f, WindowsThermalZoneTemperatureSource.ConvertKelvinToCelsius(301f)!.Value, 0.01f);
+        Assert.AreEqual(27.85f, WindowsThermalZoneTemperatureSource.ConvertTenthsKelvinToCelsius(3010f)!.Value, 0.01f);
+        Assert.IsNull(WindowsThermalZoneTemperatureSource.ConvertKelvinToCelsius(0f));
+    }
+
+    [TestMethod]
     public async Task TemperatureTelemetryService_Auto_FillsMissingPrimaryCpuFromNativeFallback()
     {
         var service = new TemperatureTelemetryService(

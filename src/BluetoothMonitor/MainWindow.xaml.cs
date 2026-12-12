@@ -134,7 +134,16 @@ public partial class MainWindow : Window
         _playStationBatteryService.BatteryStatusChanged += (_, status) => Dispatcher.BeginInvoke(() =>
         {
             _playStationBatteryStatuses[status.ControllerKind] = status;
+            _playStationBlockedByHidHide.Remove(status.ControllerKind);
             ApplyPlayStationBattery(status.ControllerKind);
+        });
+        _playStationBatteryService.AccessStatusChanged += (_, access) => Dispatcher.BeginInvoke(() =>
+        {
+            if (access.IsBlockedByHidHide)
+                _playStationBlockedByHidHide.Add(access.ControllerKind);
+            else
+                _playStationBlockedByHidHide.Remove(access.ControllerKind);
+            ApplyPlayStationBattery(access.ControllerKind);
         });
         _steelSeriesBatteryService.StatusChanged += (_, status) => Dispatcher.BeginInvoke(() =>
             ApplySteelSeriesStatus(status));
@@ -914,6 +923,7 @@ public partial class MainWindow : Window
     }
 
     private readonly Dictionary<PlayStationControllerKind, PlayStationBatteryStatus> _playStationBatteryStatuses = [];
+    private readonly HashSet<PlayStationControllerKind> _playStationBlockedByHidHide = [];
 
     private const string SteelSeriesDeviceId = "usb:1038:arctis-7-plus";
 
@@ -925,11 +935,25 @@ public partial class MainWindow : Window
 
     private void ApplyPlayStationBattery(PlayStationControllerKind controllerKind)
     {
-        if (!_playStationBatteryStatuses.TryGetValue(controllerKind, out var status))
+        var isBlocked = _playStationBlockedByHidHide.Contains(controllerKind);
+        var hasStatus = _playStationBatteryStatuses.TryGetValue(controllerKind, out var status);
+        if (!isBlocked && !hasStatus)
+        {
+            // Clear a warning left over from an earlier blocked state.
+            foreach (var controller in FindMatchingPlayStationDevices(controllerKind))
+                controller.BatteryWarning = string.Empty;
             return;
+        }
 
         foreach (var controller in FindMatchingPlayStationDevices(controllerKind))
-            controller.UpdateBatteryStatus(status.BatteryLevel, status.IsCharging, isExternal: true);
+        {
+            controller.BatteryWarning = isBlocked && controller.BatteryLevel is null
+                ? BluetoothDeviceViewModel.HidHideBlockedWarning
+                : string.Empty;
+
+            if (hasStatus && !isBlocked)
+                controller.UpdateBatteryStatus(status!.BatteryLevel, status.IsCharging, isExternal: true);
+        }
     }
 
     private IEnumerable<BluetoothDeviceViewModel> FindMatchingPlayStationDevices(PlayStationControllerKind controllerKind)

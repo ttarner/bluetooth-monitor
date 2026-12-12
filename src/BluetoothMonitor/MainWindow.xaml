@@ -1448,6 +1448,13 @@
                                                                                                                                            VerticalAlignment="Center"
                                                                                                                                            TextTrimming="CharacterEllipsis"/>
                                                                                                                         </StackPanel>
+                                                                                                                        <TextBlock Text="{Binding BatteryWarning, StringFormat=⚠ {0}}"
+                                                                                                                                   ToolTip="{Binding BatteryWarningTooltip}"
+                                                                                                                                   Foreground="#FFD166"
+                                                                                                                                   FontSize="11"
+                                                                                                                                   Margin="0,2,0,0"
+                                                                                                                                   TextTrimming="CharacterEllipsis"
+                                                                                                                                   Visibility="{Binding HasBatteryWarning, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                                                                                                                 </StackPanel>
 
                                                                                                                 <StackPanel Grid.Column="2"

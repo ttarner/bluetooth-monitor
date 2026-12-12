@@ -32,6 +32,15 @@ public sealed class PlayStationBatteryService : IDisposable
     private readonly Dictionary<string, PlayStationBatteryStatus> _lastStatusByPath = [];
 
     public event EventHandler<PlayStationBatteryStatus>? BatteryStatusChanged;
+
+    /// <summary>
+    /// Raised when a controller becomes blocked by HidHide (true) or readable
+    /// again (false). Only raised after confirming both that Windows denied
+    /// access and that HidHide is installed with an active device.
+    /// </summary>
+    public event EventHandler<PlayStationAccessStatus>? AccessStatusChanged;
+
+    private readonly Dictionary<PlayStationControllerKind, bool> _blockedByKind = [];
     public event EventHandler<string>? DiagnosticMessage;
     public string LastDiagnostic { get; private set; } = "Not started";
     public int? LastBatteryLevel => _lastStatusByPath.Values.LastOrDefault()?.BatteryLevel;
@@ -111,9 +120,11 @@ public sealed class PlayStationBatteryService : IDisposable
 
         using (handle)
         {
+            var controllerKind = GetControllerKind(path);
             if (handle.IsInvalid)
             {
                 var error = Marshal.GetLastWin32Error();
+                SetBlockedByHidHide(controllerKind, error == ErrorAccessDenied && IsHidHideActive());
                 ReportDiagnostic(error == ErrorAccessDenied
                     ? "PlayStation reader: access denied to the controller. It is probably hidden by HidHide " +
                       "(used by DSX/DS4Windows); add BluetoothMonitor.exe to HidHide's allowed applications."
@@ -127,7 +138,7 @@ public sealed class PlayStationBatteryService : IDisposable
                 return;
             }
 
-            var controllerKind = GetControllerKind(path);
+            SetBlockedByHidHide(controllerKind, false);
             ReportDiagnostic($"Opened {controllerKind} HID: input={reportLength}, writable={canWrite}.");
             using var stream = new FileStream(handle, canWrite ? FileAccess.ReadWrite : FileAccess.Read, reportLength, true);
             var report = new byte[reportLength];
@@ -253,6 +264,35 @@ public sealed class PlayStationBatteryService : IDisposable
         _lastStatusByPath[path] = status;
         ReportDiagnostic($"Published {status.ControllerKind} battery {status.BatteryLevel}% charging={status.IsCharging} from '{path}'.");
         BatteryStatusChanged?.Invoke(this, status);
+    }
+
+    private void SetBlockedByHidHide(PlayStationControllerKind controllerKind, bool blocked)
+    {
+        if (controllerKind == PlayStationControllerKind.Unknown)
+            return;
+
+        var wasBlocked = _blockedByKind.TryGetValue(controllerKind, out var previous) && previous;
+        _blockedByKind[controllerKind] = blocked;
+        if (wasBlocked != blocked)
+            AccessStatusChanged?.Invoke(this, new PlayStationAccessStatus(controllerKind, blocked));
+    }
+
+    /// <summary>
+    /// HidHide counts as active when its driver service is registered and at
+    /// least one HidHide device instance is enumerated.
+    /// </summary>
+    internal static bool IsHidHideActive()
+    {
+        try
+        {
+            using var enumKey = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(
+                @"SYSTEM\CurrentControlSet\Services\HidHide\Enum");
+            return enumKey?.GetValue("Count") is int count && count > 0;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private void ReportDiagnostic(string message)
@@ -614,5 +654,7 @@ public enum PlayStationControllerKind
     DualShock4,
     DualSense
 }
+
+public sealed record PlayStationAccessStatus(PlayStationControllerKind ControllerKind, bool IsBlockedByHidHide);
 
 public sealed record PlayStationBatteryStatus(PlayStationControllerKind ControllerKind, int BatteryLevel, bool IsCharging);

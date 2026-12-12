@@ -219,6 +219,13 @@
                           Orientation="Horizontal"
                           HorizontalAlignment="Right"
                           VerticalAlignment="Center">
+                <TextBlock Text="⚠"
+                           Foreground="#FFD166"
+                           FontSize="12"
+                           Margin="0,0,4,0"
+                           VerticalAlignment="Center"
+                           ToolTip="{Binding BatteryWarningTooltip}"
+                           Visibility="{Binding HasBatteryWarning, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                 <TextBlock Text="⚡"
                            FontFamily="Segoe UI Emoji"
                            Foreground="#6EE7D8"

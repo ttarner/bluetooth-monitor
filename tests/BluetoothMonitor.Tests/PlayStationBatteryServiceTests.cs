@@ -73,4 +73,19 @@ public sealed class PlayStationBatteryServiceTests
         Assert.IsTrue(PlayStationBatteryService.TryGetControllerKindFromPath(path, out var kind));
         Assert.AreEqual(expected, kind);
     }
+
+    [TestMethod]
+    public void BatteryWarning_ExposesHidHideGuidance()
+    {
+        var device = new BluetoothMonitor.Models.BluetoothDeviceViewModel { Id = "ds4" };
+        Assert.IsFalse(device.HasBatteryWarning);
+
+        device.BatteryWarning = BluetoothMonitor.Models.BluetoothDeviceViewModel.HidHideBlockedWarning;
+
+        Assert.IsTrue(device.HasBatteryWarning);
+        StringAssert.Contains(device.BatteryWarningTooltip, "HidHide Configuration Client");
+
+        device.BatteryWarning = "";
+        Assert.IsFalse(device.HasBatteryWarning);
+    }
 }

@@ -17,6 +17,14 @@ public sealed class BluetoothDeviceViewModel : INotifyPropertyChanged
     private int _lowBatteryAttentionSequence;
     private bool _hasExternalBatteryStatus;
     private string _alias = string.Empty;
+    private string _batteryWarning = string.Empty;
+
+    public const string HidHideBlockedWarning =
+        "Battery blocked by HidHide";
+    public const string HidHideBlockedTooltip =
+        "HidHide (used by DSX/DS4Windows) hides this controller from Bluetooth Monitor, so its battery " +
+        "level cannot be read. Open HidHide Configuration Client and add BluetoothMonitor.exe to the " +
+        "allowed applications.";
 
     public required string Id { get; init; }
 
@@ -104,6 +112,25 @@ public sealed class BluetoothDeviceViewModel : INotifyPropertyChanged
             }
         }
     }
+
+    /// <summary>Why the battery level cannot be read, or empty when there is no known problem.</summary>
+    public string BatteryWarning
+    {
+        get => _batteryWarning;
+        set
+        {
+            if (Set(ref _batteryWarning, value ?? string.Empty))
+            {
+                OnPropertyChanged(nameof(HasBatteryWarning));
+                OnPropertyChanged(nameof(BatteryWarningTooltip));
+            }
+        }
+    }
+
+    public bool HasBatteryWarning => !string.IsNullOrEmpty(BatteryWarning);
+    public string BatteryWarningTooltip => BatteryWarning == HidHideBlockedWarning
+        ? HidHideBlockedTooltip
+        : BatteryWarning;
 
     public string BatteryText => BatteryLevel is int value ? $"{value}%" : "—";
     public double BatteryWidth => Math.Max(0, Math.Min(100, BatteryLevel ?? 0));

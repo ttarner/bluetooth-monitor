@@ -163,14 +163,53 @@ public sealed class PlayStationBatteryService : IDisposable
                 _ => report[0]
             };
 
-            if (!HidD_GetInputReport(handle, report, report.Length))
+            if (HidD_GetInputReport(handle, report, report.Length)
+                && ParseStatus(controllerKind, report) is not null)
             {
-                ReportDiagnostic($"PlayStation reader: Windows could not read the current {controllerKind} report.");
+                PublishBattery(path, controllerKind, report);
                 return;
             }
 
-            PublishBattery(path, controllerKind, report);
+            // Bluetooth DualShock 4 controllers do not answer GET_REPORT for
+            // input reports; they only stream them. Read a few streamed
+            // reports instead and use the first one carrying battery data.
+            if (!await TryReadStreamedStatusAsync(stream, path, controllerKind, report, cancellationToken).ConfigureAwait(false))
+                ReportDiagnostic($"PlayStation reader: no {controllerKind} report with battery data was received.");
         }
+    }
+
+    private async Task<bool> TryReadStreamedStatusAsync(
+        FileStream stream,
+        string path,
+        PlayStationControllerKind controllerKind,
+        byte[] report,
+        CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(3));
+
+        try
+        {
+            for (var attempt = 0; attempt < 50; attempt++)
+            {
+                Array.Clear(report);
+                var read = await stream.ReadAsync(report, timeout.Token).ConfigureAwait(false);
+                if (read <= 0)
+                    return false;
+
+                if (ParseStatus(controllerKind, report.AsSpan(0, read)) is null)
+                    continue;
+
+                PublishBattery(path, controllerKind, report.AsSpan(0, read));
+                return true;
+            }
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // No usable report within the timeout.
+        }
+
+        return false;
     }
 
     private static async Task EnableFullBluetoothReportsAsync(FileStream stream, CancellationToken cancellationToken)

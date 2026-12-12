@@ -63,4 +63,14 @@ public sealed class PlayStationBatteryServiceTests
         Assert.AreEqual(0, status.BatteryLevel);
         Assert.IsFalse(status.IsCharging);
     }
+
+    [TestMethod]
+    [DataRow(@"\\?\hid#{00001124-0000-1000-8000-00805f9b34fb}_vid&0002054c_pid&09cc#8&3d8f4b8&f&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}", PlayStationControllerKind.DualShock4)]
+    [DataRow(@"\\?\hid#vid_054c&pid_0ce6&mi_03#7&1&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}", PlayStationControllerKind.DualSense)]
+    [DataRow(@"\\?\hid#vid_045e&pid_028e#1&2&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}", PlayStationControllerKind.Unknown)]
+    public void TryGetControllerKindFromPath_RecognizesUsbAndBluetoothPaths(string path, PlayStationControllerKind expected)
+    {
+        Assert.IsTrue(PlayStationBatteryService.TryGetControllerKindFromPath(path, out var kind));
+        Assert.AreEqual(expected, kind);
+    }
 }

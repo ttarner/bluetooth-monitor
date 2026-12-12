@@ -5,6 +5,9 @@ namespace BluetoothMonitor.Services;
 public sealed class WindowsThermalZoneTemperatureSource : ITemperatureTelemetrySource
 {
     private const string CategoryName = "Thermal Zone Information";
+    // "High Precision Temperature" reports tenths of a Kelvin; the older
+    // "Temperature" counter reports whole Kelvin. Prefer the precise one.
+    private const string HighPrecisionCounterName = "High Precision Temperature";
     private const string CounterName = "Temperature";
 
     public string SourceName => "Windows thermal zones";
@@ -27,10 +30,7 @@ public sealed class WindowsThermalZoneTemperatureSource : ITemperatureTelemetryS
             foreach (var instance in instances)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                using var counter = new PerformanceCounter(CategoryName, CounterName, instance, readOnly: true);
-                var rawValue = counter.NextValue();
-                var celsius = ConvertTenthsKelvinToCelsius(rawValue);
-                maxTemperature = MaxTemperature(maxTemperature, celsius);
+                maxTemperature = MaxTemperature(maxTemperature, ReadZoneCelsius(category, instance));
             }
 
             if (maxTemperature is null)
@@ -63,12 +63,29 @@ public sealed class WindowsThermalZoneTemperatureSource : ITemperatureTelemetryS
         }
     }
 
-    private static float? ConvertTenthsKelvinToCelsius(float rawValue)
+    private static float? ReadZoneCelsius(PerformanceCounterCategory category, string instance)
     {
-        if (rawValue <= 0)
+        if (category.CounterExists(HighPrecisionCounterName))
+        {
+            using var precise = new PerformanceCounter(CategoryName, HighPrecisionCounterName, instance, readOnly: true);
+            var celsius = ConvertTenthsKelvinToCelsius(precise.NextValue());
+            if (celsius is not null)
+                return celsius;
+        }
+
+        using var counter = new PerformanceCounter(CategoryName, CounterName, instance, readOnly: true);
+        return ConvertKelvinToCelsius(counter.NextValue());
+    }
+
+    internal static float? ConvertTenthsKelvinToCelsius(float rawValue) =>
+        ConvertKelvinToCelsius(rawValue / 10f);
+
+    internal static float? ConvertKelvinToCelsius(float kelvin)
+    {
+        if (kelvin <= 0)
             return null;
 
-        var celsius = (rawValue / 10f) - 273.15f;
+        var celsius = kelvin - 273.15f;
         return celsius is < -50f or > 150f ? null : celsius;
     }
 

@@ -4,61 +4,72 @@ namespace BluetoothMonitor.Services;
 
 public sealed class LibreHardwareMonitorTemperatureSource : ITemperatureTelemetrySource, IDisposable
 {
+    internal readonly record struct SensorReading(HardwareType HardwareType, string Name, float Celsius);
+
+    // Board sensors that describe the CPU, best first. Names vary by vendor, so
+    // any other sensor mentioning the CPU is still accepted after these.
+    private static readonly string[] BoardCpuSensorNames = ["CPU Package", "CPU Core", "CPU (PECI)", "CPU"];
+    private static readonly string[] GpuSensorNames = ["GPU Core", "GPU Hot Spot"];
+
+    // The overlay and the settings page can both ask for a reading, and the
+    // library is not safe to update from two threads.
+    private readonly object _gate = new();
     private readonly Computer _computer = new()
     {
         IsCpuEnabled = true,
         IsGpuEnabled = true,
-        IsMotherboardEnabled = true,
-        IsControllerEnabled = true
+        IsMotherboardEnabled = true
     };
 
     private bool _hardwareMonitorOpen;
+    private bool _disposed;
 
     public string SourceName => "LibreHardwareMonitor";
 
     public Task<TemperatureTelemetryProbeResult> ProbeAsync(TemperatureTelemetryOptions options, CancellationToken cancellationToken = default)
     {
-        if (!TryOpenHardwareMonitor())
+        lock (_gate)
         {
-            return Task.FromResult(new TemperatureTelemetryProbeResult(
-                false,
-                null,
-                "LibreHardwareMonitor could not open the local sensor stack."));
-        }
-
-        float? cpuTemperature = null;
-        float? gpuTemperature = null;
-        foreach (var hardware in _computer.Hardware)
-        {
-            UpdateHardwareTree(hardware);
-            foreach (var sensorReading in EnumerateTemperatureReadings(hardware))
+            if (!TryOpenHardwareMonitor())
             {
-                if (IsCpuTemperatureSensor(sensorReading.Hardware, sensorReading.Sensor))
-                    cpuTemperature = MaxTemperature(cpuTemperature, sensorReading.Sensor.Value);
-
-                if (IsGpuCoreTemperatureSensor(sensorReading.Hardware, sensorReading.Sensor))
-                    gpuTemperature = MaxTemperature(gpuTemperature, sensorReading.Sensor.Value);
+                return Task.FromResult(new TemperatureTelemetryProbeResult(
+                    false,
+                    null,
+                    "LibreHardwareMonitor could not open the local sensor stack."));
             }
-        }
 
-        return Task.FromResult(new TemperatureTelemetryProbeResult(
-            true,
-            new TemperatureTelemetrySnapshot(
-                cpuTemperature,
-                gpuTemperature,
-                SourceName,
-                DateTimeOffset.Now),
-            null));
+            var readings = new List<SensorReading>();
+            foreach (var hardware in _computer.Hardware)
+                CollectReadings(hardware, readings);
+
+            return Task.FromResult(new TemperatureTelemetryProbeResult(
+                true,
+                new TemperatureTelemetrySnapshot(
+                    SelectCpuTemperature(readings),
+                    SelectGpuTemperature(readings),
+                    SourceName,
+                    DateTimeOffset.Now),
+                null));
+        }
     }
 
     public void Dispose()
     {
-        _computer.Close();
-        GC.SuppressFinalize(this);
+        lock (_gate)
+        {
+            if (_disposed)
+                return;
+
+            _disposed = true;
+            _computer.Close();
+        }
     }
 
     private bool TryOpenHardwareMonitor()
     {
+        if (_disposed)
+            return false;
+
         if (_hardwareMonitorOpen)
             return true;
 
@@ -74,49 +85,64 @@ public sealed class LibreHardwareMonitorTemperatureSource : ITemperatureTelemetr
         }
     }
 
-    private static void UpdateHardwareTree(IHardware hardware)
+    private static void CollectReadings(IHardware hardware, List<SensorReading> readings)
     {
-        hardware.Update();
-        foreach (var subHardware in hardware.SubHardware)
-            UpdateHardwareTree(subHardware);
-    }
-
-    private static IEnumerable<(IHardware Hardware, ISensor Sensor)> EnumerateTemperatureReadings(IHardware hardware)
-    {
-        foreach (var sensor in hardware.Sensors)
+        try
         {
-            if (sensor.SensorType == SensorType.Temperature && sensor.Value is float)
-                yield return (hardware, sensor);
+            hardware.Update();
+            foreach (var sensor in hardware.Sensors)
+            {
+                if (sensor.SensorType == SensorType.Temperature && sensor.Value is float value)
+                    readings.Add(new SensorReading(hardware.HardwareType, sensor.Name, value));
+            }
+        }
+        catch
+        {
+            // One failing device must not hide the readings of the others.
         }
 
         foreach (var subHardware in hardware.SubHardware)
+            CollectReadings(subHardware, readings);
+    }
+
+    internal static float? SelectCpuTemperature(IEnumerable<SensorReading> readings)
+    {
+        var plausible = readings.Where(IsPlausible).ToList();
+        var cpu = plausible
+            .Where(reading => reading.HardwareType == HardwareType.Cpu
+                && !reading.Name.Contains("Distance to TjMax", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (cpu.Count > 0)
+            return cpu.Max(reading => reading.Celsius);
+
+        var board = plausible
+            .Where(reading => reading.HardwareType is HardwareType.Motherboard or HardwareType.SuperIO or HardwareType.EmbeddedController
+                && reading.Name.Contains("CPU", StringComparison.OrdinalIgnoreCase)
+                && !reading.Name.Contains("PWM", StringComparison.OrdinalIgnoreCase)
+                && !reading.Name.Contains("VRM", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        return HottestOfFirstMatch(board, BoardCpuSensorNames)
+            ?? (board.Count > 0 ? board.Max(reading => reading.Celsius) : null);
+    }
+
+    internal static float? SelectGpuTemperature(IEnumerable<SensorReading> readings) =>
+        HottestOfFirstMatch(
+            readings.Where(reading => IsPlausible(reading)
+                && reading.HardwareType is HardwareType.GpuAmd or HardwareType.GpuIntel or HardwareType.GpuNvidia).ToList(),
+            GpuSensorNames);
+
+    private static float? HottestOfFirstMatch(List<SensorReading> readings, string[] namesByPreference)
+    {
+        foreach (var name in namesByPreference)
         {
-            foreach (var reading in EnumerateTemperatureReadings(subHardware))
-                yield return reading;
+            var matches = readings.Where(reading => reading.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (matches.Count > 0)
+                return matches.Max(reading => reading.Celsius);
         }
+
+        return null;
     }
 
-    private static bool IsCpuTemperatureSensor(IHardware hardware, ISensor sensor)
-    {
-        if (hardware.HardwareType == HardwareType.Cpu)
-            return !sensor.Name.Contains("Distance to TjMax", StringComparison.OrdinalIgnoreCase);
-
-        return hardware.HardwareType == HardwareType.Motherboard
-            && sensor.Name.Contains("CPU", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static bool IsGpuCoreTemperatureSensor(IHardware hardware, ISensor sensor) =>
-        hardware.HardwareType is HardwareType.GpuAmd or HardwareType.GpuIntel or HardwareType.GpuNvidia
-        && sensor.Name.Equals("GPU Core", StringComparison.OrdinalIgnoreCase);
-
-    private static float? MaxTemperature(float? left, float? right)
-    {
-        if (left is null)
-            return right;
-
-        if (right is null)
-            return left;
-
-        return Math.Max(left.Value, right.Value);
-    }
+    // Unconnected board sensors and sleeping GPUs typically report 0 or 127.
+    private static bool IsPlausible(SensorReading reading) => reading.Celsius is > 0f and < 127f;
 }

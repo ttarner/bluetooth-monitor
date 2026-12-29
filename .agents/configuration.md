@@ -76,7 +76,8 @@ This is provided by GitHub Actions at runtime and should not be copied into docs
 
 - `AppSettings.Save()` swallows exceptions, so a settings bug may present as “works for this session but does not persist.”
 - `StartupManager.SetEnabled(...)` also swallows registry exceptions, so a startup problem may not surface visibly in the UI.
-- Temperature mode `Auto` is intentionally hybrid: it may keep GPU values from `LibreHardwareMonitor` while filling a missing CPU value from Windows thermal zones.
+- Temperature mode `Auto` is intentionally hybrid: it fills a missing CPU value from Windows thermal zones and a missing GPU value from the display driver (D3DKMT).
+- LibreHardwareMonitor needs the PawnIO driver and an elevated process for the CPU sensor; GPU readings need neither.
 - Windows thermal zones are fully native and require no user-supplied log file, but they may expose only generic ACPI temperatures on some machines.
 
 ## Unknown or not detected

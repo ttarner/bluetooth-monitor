@@ -8,6 +8,7 @@ namespace BluetoothMonitor;
 public partial class App : System.Windows.Application
 {
     private const string SingleInstanceMutexName = @"Local\BluetoothMonitor.SingleInstance";
+    internal const string RestartArgument = "--restarted";
     private const string ActivateSignalName = @"Local\BluetoothMonitor.Activate";
     private static readonly string DiagnosticLogPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -25,8 +26,7 @@ public partial class App : System.Windows.Application
         AppDomain.CurrentDomain.UnhandledException += OnCurrentDomainUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
-        _singleInstanceMutex = new Mutex(initiallyOwned: true, SingleInstanceMutexName, out var isFirstInstance);
-        if (!isFirstInstance)
+        if (!TryBecomeFirstInstance(isRestart: e.Args.Contains(RestartArgument)))
         {
             SignalRunningInstance();
             Shutdown();
@@ -72,6 +72,25 @@ public partial class App : System.Windows.Application
 
         _singleInstanceMutex?.Dispose();
         base.OnExit(e);
+    }
+
+    private bool TryBecomeFirstInstance(bool isRestart)
+    {
+        try
+        {
+            _singleInstanceMutex = new Mutex(initiallyOwned: true, SingleInstanceMutexName, out var isFirstInstance);
+            // The instance that asked for the restart may still be closing.
+            return isFirstInstance || (isRestart && _singleInstanceMutex.WaitOne(TimeSpan.FromSeconds(15)));
+        }
+        catch (AbandonedMutexException)
+        {
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // The running instance is elevated and this one is not.
+            return false;
+        }
     }
 
     private static void SignalRunningInstance()

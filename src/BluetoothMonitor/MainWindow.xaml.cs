@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -66,6 +67,8 @@ public partial class MainWindow : Window
     private Forms.ToolStripMenuItem? _trayUpdateMenuItem;
     private readonly System.Windows.Threading.DispatcherTimer _periodicUpdateTimer = new();
     private bool _isUpdating;
+    private int _temperatureStatusRequest;
+    private TemperatureSensorAction _temperatureAction;
     private bool _exitRequested;
     private bool _initializingSettings = true;
     private readonly bool _launchedAtStartup;
@@ -77,7 +80,8 @@ public partial class MainWindow : Window
         _weatherService = new WeatherService(_weatherHttpClient);
         _temperatureTelemetryService = new TemperatureTelemetryService(
             _libreHardwareMonitorTemperatureSource,
-            new WindowsThermalZoneTemperatureSource());
+            new WindowsThermalZoneTemperatureSource(),
+            new WindowsGpuTemperatureSource());
         _launchedAtStartup = launchedAtStartup;
         InitializeComponent();
         OverlayWidgetOrderListBox.ItemsSource = _overlayWidgetOrderItems;
@@ -168,6 +172,7 @@ public partial class MainWindow : Window
         };
         InitializeUpdateSchedule();
         Loaded += OnLoaded;
+        Activated += Window_Activated;
         StateChanged += (_, _) =>
         {
             UpdateWindowStateVisuals();
@@ -435,6 +440,7 @@ public partial class MainWindow : Window
         StartupManager.SetEnabled(_settings.StartWithWindows);
         _overlay?.ApplySystemWidgetSettings(_settings);
         _overlay?.ApplyNowPlayingSettings(_settings);
+        UpdateTemperatureStatus();
     }
 
     private async void WeatherSettings_Changed(object sender, RoutedEventArgs e)
@@ -517,6 +523,97 @@ public partial class MainWindow : Window
 
         if (_overlay is not null)
             await _overlay.ApplyTemperatureSettingsAsync(_settings);
+
+        UpdateTemperatureStatus();
+    }
+
+    private async void UpdateTemperatureStatus()
+    {
+        var request = ++_temperatureStatusRequest;
+        var showCpu = _settings.ShowCpuTemperatureInOverlay;
+        var showGpu = _settings.ShowGpuTemperatureInOverlay;
+        if (OverlayView.Visibility != Visibility.Visible || (!showCpu && !showGpu))
+        {
+            TemperatureStatusPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var options = new TemperatureTelemetryOptions(
+            _settings.TemperatureDataSource,
+            TimeSpan.FromSeconds(_settings.TemperatureRefreshSeconds));
+        TemperatureSensorAdvice advice;
+        try
+        {
+            advice = await Task.Run(async () =>
+            {
+                TemperatureTelemetrySnapshot? snapshot = null;
+                try
+                {
+                    snapshot = await _temperatureTelemetryService.GetCurrentAsync(options);
+                }
+                catch (TemperatureTelemetryException)
+                {
+                    // No source answered: the advice below says what is missing.
+                }
+
+                return TemperatureSensorAdvice.Create(
+                    snapshot,
+                    options.SourceMode,
+                    showCpu,
+                    showGpu,
+                    Environment.IsPrivilegedProcess,
+                    TemperatureSensorAdvice.IsPawnIoInstalled());
+            });
+        }
+        catch (Exception)
+        {
+            advice = new TemperatureSensorAdvice("The temperature sensors could not be checked.", TemperatureSensorAction.None);
+        }
+
+        // A newer check has started while this one was reading the sensors.
+        if (request != _temperatureStatusRequest) return;
+
+        _temperatureAction = advice.Action;
+        TemperatureStatusText.Text = advice.Message;
+        TemperatureActionButton.Content = advice.Action == TemperatureSensorAction.InstallPawnIo
+            ? "Get PawnIO"
+            : "Restart as administrator";
+        TemperatureActionButton.Visibility = advice.Action == TemperatureSensorAction.None
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+        TemperatureStatusPanel.Visibility = Visibility.Visible;
+    }
+
+    private void TemperatureActionButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (_temperatureAction == TemperatureSensorAction.InstallPawnIo)
+            {
+                using var browser = Process.Start(new ProcessStartInfo(TemperatureSensorAdvice.PawnIoUrl) { UseShellExecute = true });
+            }
+            else if (_temperatureAction == TemperatureSensorAction.RestartAsAdministrator
+                && Environment.ProcessPath is string executablePath)
+            {
+                using var elevated = Process.Start(new ProcessStartInfo(executablePath, App.RestartArgument)
+                {
+                    UseShellExecute = true,
+                    Verb = "runas"
+                });
+                ExitApplication();
+            }
+        }
+        catch (Win32Exception)
+        {
+            // The administrator prompt was declined: keep running as we are.
+        }
+    }
+
+    private void Window_Activated(object? sender, EventArgs e)
+    {
+        // Coming back from installing the driver changes what to suggest next.
+        if (_temperatureAction == TemperatureSensorAction.InstallPawnIo)
+            UpdateTemperatureStatus();
     }
 
     private void WeatherLocationTextBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -582,6 +679,7 @@ public partial class MainWindow : Window
         _overlay?.ApplyNowPlayingSettings(_settings);
         _overlay?.ApplyWidgetOrderSettings(_settings);
         SyncTrayOverlayPositionMenu(_settings.OverlayPosition);
+        UpdateTemperatureStatus();
     }
 
     private void OverlayBackgroundOpacitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -718,6 +816,7 @@ public partial class MainWindow : Window
         DevicesView.Visibility = view == MainView.Devices ? Visibility.Visible : Visibility.Collapsed;
         OverlayView.Visibility = view == MainView.Overlay ? Visibility.Visible : Visibility.Collapsed;
         SettingsView.Visibility = view == MainView.Settings ? Visibility.Visible : Visibility.Collapsed;
+        UpdateTemperatureStatus();
     }
 
     private void SetOverlayPosition(OverlayPosition position)

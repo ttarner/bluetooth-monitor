@@ -428,7 +428,7 @@
                               SelectionChanged="TemperatureSettings_Changed">
                       <ComboBoxItem Content="Auto" Tag="Auto"/>
                       <ComboBoxItem Content="LibreHardwareMonitor only" Tag="LibreHardwareMonitor"/>
-                      <ComboBoxItem Content="Windows thermal zones only" Tag="WindowsThermalZones"/>
+                      <ComboBoxItem Content="Windows sensors only" Tag="WindowsThermalZones"/>
                     </ComboBox>
                   </StackPanel>
                   <StackPanel Grid.Column="1" Margin="0,0,0,0">
@@ -443,6 +443,11 @@
                     </ComboBox>
                   </StackPanel>
                 </Grid>
+                <StackPanel x:Name="TemperatureStatusPanel" Margin="0,6,0,4" Visibility="Collapsed">
+                  <TextBlock x:Name="TemperatureStatusText" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite"/>
+                  <Button x:Name="TemperatureActionButton" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,8,0,0"
+                          Click="TemperatureActionButton_Click"/>
+                </StackPanel>
               </StackPanel>
             </Grid>
           </Border>

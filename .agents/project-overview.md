@@ -106,6 +106,10 @@ Detected services:
   - primary CPU/GPU sensor reader
 - `WindowsThermalZoneTemperatureSource`
   - native CPU fallback based on Windows thermal-zone counters
+- `WindowsGpuTemperatureSource`
+  - native GPU fallback based on the display driver performance data
+- `TemperatureSensorAdvice`
+  - explains a missing reading and what would unlock it
 - `StartupManager`
   - current-user Run-key registration
 - `AppSettings`

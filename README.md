@@ -45,9 +45,19 @@ Customize the overlay position, scale, background and text opacity, and choose w
 
 ### Temperature configuration
 
-CPU and GPU temperatures refresh once when the overlay opens and then only when their configured interval becomes stale. The default `Auto` mode uses LibreHardwareMonitor first and then falls back to Windows thermal-zone readings when the primary path cannot supply a CPU value.
+CPU and GPU temperatures refresh once when the overlay opens and then only when their configured interval becomes stale. **Temperature source** decides where they come from:
 
-If CPU temperature remains unavailable on your system, try `LibreHardwareMonitor only` versus `Windows thermal zones only` in **Temperature source**. The Windows thermal-zone fallback is fully native and requires no external log file, but some systems expose only generic ACPI zones rather than a dedicated package temperature. In `Auto`, missing CPU values can be filled from the native fallback while GPU values remain sourced from LibreHardwareMonitor when available.
+| Mode | CPU | GPU |
+| --- | --- | --- |
+| `Auto` (default) | LibreHardwareMonitor, then Windows thermal zones | LibreHardwareMonitor, then the Windows display driver |
+| `LibreHardwareMonitor only` | Processor sensor, then motherboard CPU sensor | NVIDIA, AMD and Intel driver libraries |
+| `Windows sensors only` | Thermal zones | Display driver (the value Task Manager shows) |
+
+**CPU:** the processor's own sensor can only be read through a kernel driver. Install [PawnIO](https://pawnio.eu/) and run the app as administrator. Without them the app falls back to Windows thermal zones, which need no setup but are approximate and missing on many PCs, desktops in particular. Start with Windows launches the app without administrator rights.
+
+**GPU:** no driver or administrator rights are needed. Older Intel integrated graphics do not report a temperature of their own.
+
+When a temperature is enabled, **Overlay → System stats** shows the current reading and its source, or what is missing, with a button to get PawnIO or restart as administrator.
 
 The saved temperature settings live in `%LOCALAPPDATA%\BluetoothMonitor\settings.json` as `TemperatureDataSource` and `TemperatureRefreshSeconds`.
 

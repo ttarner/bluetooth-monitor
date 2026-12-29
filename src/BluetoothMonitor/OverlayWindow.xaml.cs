@@ -25,6 +25,27 @@ public partial class OverlayWindow : Window
     private const double ScreenMargin = 24;
     private const double MinimumOverlayHeight = 32d;
 
+    private static readonly System.Windows.Media.Brush White = System.Windows.Media.Brushes.White;
+    private static readonly System.Windows.Media.Brush SoftWhite = CreateBrush(0xC4, 0xFF);
+    private static readonly System.Windows.Media.Brush NeutralSurface = CreateBrush(0xFF, 0x14);
+
+    private static readonly (string Key, string ColorResource, System.Windows.Media.Brush White)[] SwitchableBrushes =
+    [
+        ("OverlayTextBrush", "TextBrush", White),
+        ("OverlayMutedBrush", "MutedBrush", SoftWhite),
+        ("OverlaySurfaceBrush", "WindowBrush", NeutralSurface),
+        ("OverlayErrorBrush", "DangerBrush", White),
+        ("OverlayWeatherBrush", "SunBrush", White),
+        ("OverlayMusicBrush", "PinkBrush", White),
+        ("OverlayWarningBrush", "WarningBrush", White)
+    ];
+
+    public static readonly DependencyProperty IsAllWhiteProperty = DependencyProperty.Register(
+        nameof(IsAllWhite), typeof(bool), typeof(OverlayWindow), new PropertyMetadata(false));
+
+    /// <summary>True while the overlay shows everything in white. Change it with <see cref="SetAllWhite"/>.</summary>
+    public bool IsAllWhite => (bool)GetValue(IsAllWhiteProperty);
+
     private OverlayPosition _position;
     private readonly IntPtr _referenceWindowHandle;
     private readonly OverlayViewModel _viewModel;
@@ -198,9 +219,18 @@ public partial class OverlayWindow : Window
 
     public void ApplyAppearanceSettings(AppSettings settings)
     {
+        SetAllWhite(settings.OverlayAllWhite);
         SetBackgroundOpacity(settings.OverlayBackgroundOpacity);
         SetTextOpacity(settings.OverlayTextOpacity);
         SetScale(settings.OverlayScale);
+    }
+
+    /// <summary>Shows everything in white, battery levels included, or in the regular colours.</summary>
+    public void SetAllWhite(bool allWhite)
+    {
+        SetValue(IsAllWhiteProperty, allWhite);
+        foreach (var (key, colorResource, white) in SwitchableBrushes)
+            Resources[key] = allWhite ? white : FindResource(colorResource);
     }
 
     public void SetBackgroundOpacity(double opacity) =>
@@ -364,6 +394,13 @@ public partial class OverlayWindow : Window
         return _referenceWindowHandle != IntPtr.Zero
             ? _referenceWindowHandle
             : new WindowInteropHelper(this).Handle;
+    }
+
+    private static System.Windows.Media.Brush CreateBrush(byte alpha, byte grey)
+    {
+        var brush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(alpha, grey, grey, grey));
+        brush.Freeze();
+        return brush;
     }
 
     private static string FormatPercent(int? percent) => percent is int value ? $"{value}%" : "--";

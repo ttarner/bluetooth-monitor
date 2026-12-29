@@ -118,17 +118,17 @@
                      AutomationProperties.Name="{Binding DisplayName}"
                      behaviors:BatteryBarAttentionBehavior.AttentionSequence="{Binding LowBatteryAttentionSequence}"/>
 
-        <Grid Margin="28,0,26,0">
+        <Grid Margin="24,0,26,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
-          <ContentControl Style="{StaticResource DeviceIcon}" Width="30" Height="30"/>
+          <ContentControl Style="{StaticResource DeviceBadge}" Width="48" Height="48" Padding="10"/>
           <StackPanel Grid.Column="1" Margin="18,0,12,0" VerticalAlignment="Center">
             <TextBlock Text="{Binding DisplayName}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-            <TextBlock Text="{Binding DetailText}" FontSize="13" Margin="0,3,0,0" Foreground="{StaticResource TextBrush}" Opacity="0.75"
+            <TextBlock Text="{Binding DetailText}" FontSize="13" Margin="0,3,0,0" Foreground="{StaticResource TextBrush}" Opacity="0.9"
                        TextTrimming="CharacterEllipsis"/>
             <StackPanel Orientation="Horizontal" Margin="0,4,0,0" Background="Transparent"
                         ToolTip="{Binding BatteryWarningTooltip}"
@@ -258,9 +258,17 @@
             <Border Height="210" CornerRadius="14" BorderBrush="{StaticResource LineBrush}" BorderThickness="2" VerticalAlignment="Top">
               <Grid Margin="5">
                 <!-- Stand-in for a game, so background opacity is visible -->
-                <Border CornerRadius="8" Background="#6B675F"/>
-                <Path Stretch="Fill" VerticalAlignment="Bottom" Height="110" Margin="0,0,0,10" Fill="#524E48" Data="M0,60 L70,18 L120,46 L190,0 L270,52 L320,30 L360,56 V120 H0 Z"/>
-                <Border VerticalAlignment="Bottom" Height="52" CornerRadius="0,0,8,8" Background="#3D3A36"/>
+                <Border CornerRadius="8">
+                  <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                      <GradientStop Color="#2E7FC2" Offset="0"/>
+                      <GradientStop Color="#7CC3DE" Offset="0.45"/>
+                      <GradientStop Color="#FFD9A8" Offset="0.75"/>
+                    </LinearGradientBrush>
+                  </Border.Background>
+                </Border>
+                <Path Stretch="Fill" VerticalAlignment="Bottom" Height="110" Margin="0,0,0,10" Fill="#2C7A83" Data="M0,60 L70,18 L120,46 L190,0 L270,52 L320,30 L360,56 V120 H0 Z"/>
+                <Border VerticalAlignment="Bottom" Height="52" CornerRadius="0,0,8,8" Background="#17505E"/>
                 <Grid x:Name="OverlayPositionGrid">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -302,9 +310,15 @@
                   </Grid.LayoutTransform>
                   <Border x:Name="OverlayPreviewBackground" CornerRadius="5" Background="{StaticResource WindowBrush}"/>
                   <StackPanel x:Name="OverlayPreviewContent" Width="56" Margin="6">
-                    <Rectangle Width="24" Height="6" HorizontalAlignment="Left" RadiusX="2" RadiusY="2" Fill="{StaticResource TextBrush}"/>
-                    <Rectangle Height="6" Margin="0,5,0,0" RadiusX="2" RadiusY="2" Fill="#6FD08C"/>
-                    <Rectangle Height="6" Width="30" Margin="0,3,0,0" HorizontalAlignment="Left" RadiusX="2" RadiusY="2" Fill="#F5B83D"/>
+                    <Grid Height="6">
+                    <Rectangle Width="24" HorizontalAlignment="Left" RadiusX="2" RadiusY="2" Fill="{StaticResource TextBrush}"/>
+                    <StackPanel x:Name="OverlayPreviewAccents" Orientation="Horizontal" HorizontalAlignment="Right">
+                      <Ellipse Width="6" Height="6" Margin="0,0,2,0" Tag="SunBrush"/>
+                      <Ellipse Width="6" Height="6" Tag="PinkBrush"/>
+                    </StackPanel>
+                  </Grid>
+                    <Rectangle x:Name="OverlayPreviewHighCharge" Height="6" Margin="0,5,0,0" RadiusX="2" RadiusY="2"/>
+                    <Rectangle x:Name="OverlayPreviewMediumCharge" Height="6" Width="30" Margin="0,3,0,0" HorizontalAlignment="Left" RadiusX="2" RadiusY="2"/>
                   </StackPanel>
                 </Grid>
               </Grid>
@@ -362,8 +376,29 @@
                 <ColumnDefinition Width="190"/>
                 <ColumnDefinition Width="*"/>
               </Grid.ColumnDefinitions>
-              <StackPanel Margin="0,8,28,0">
-                <TextBlock Text="System stats" Style="{StaticResource SectionTitle}"/>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,4,20,0">
+                <ContentControl Style="{StaticResource Badge}" Content="{StaticResource IconDrop}" Background="{StaticResource BlueBrush}" Margin="0,0,11,0"/>
+                <TextBlock Text="Colors" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1">
+                <CheckBox x:Name="OverlayAllWhiteCheckBox" Style="{StaticResource SwitchRow}" Content="All white"
+                          Tag="Shows the whole overlay in white, battery levels included."
+                          Checked="OverlayAllWhite_Changed" Unchecked="OverlayAllWhite_Changed"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border Style="{StaticResource Section}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="190"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel Margin="0,4,20,0">
+                <StackPanel Orientation="Horizontal">
+                  <ContentControl Style="{StaticResource Badge}" Content="{StaticResource IconGauge}" Background="{StaticResource SkyBrush}" Margin="0,0,11,0"/>
+                  <TextBlock Text="System stats" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+                </StackPanel>
               </StackPanel>
               <StackPanel Grid.Column="1">
                 <WrapPanel Margin="0,6,0,0">
@@ -417,8 +452,11 @@
                 <ColumnDefinition Width="190"/>
                 <ColumnDefinition Width="*"/>
               </Grid.ColumnDefinitions>
-              <StackPanel Margin="0,8,28,0">
-                <TextBlock Text="Weather" Style="{StaticResource SectionTitle}"/>
+              <StackPanel Margin="0,4,20,0">
+                <StackPanel Orientation="Horizontal">
+                  <ContentControl Style="{StaticResource Badge}" Content="{StaticResource IconCloudSun}" Background="{StaticResource SunBrush}" Margin="0,0,11,0"/>
+                  <TextBlock Text="Weather" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+                </StackPanel>
               </StackPanel>
               <StackPanel Grid.Column="1">
                 <CheckBox x:Name="ShowWeatherInOverlayCheckBox" Style="{StaticResource SwitchRow}" Content="Show weather"
@@ -454,8 +492,11 @@
                 <ColumnDefinition Width="190"/>
                 <ColumnDefinition Width="*"/>
               </Grid.ColumnDefinitions>
-              <StackPanel Margin="0,8,28,0">
-                <TextBlock Text="Now playing" Style="{StaticResource SectionTitle}"/>
+              <StackPanel Margin="0,4,20,0">
+                <StackPanel Orientation="Horizontal">
+                  <ContentControl Style="{StaticResource Badge}" Content="{StaticResource IconSound}" Background="{StaticResource PinkBrush}" Margin="0,0,11,0"/>
+                  <TextBlock Text="Now playing" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+                </StackPanel>
               </StackPanel>
               <StackPanel Grid.Column="1">
                 <CheckBox x:Name="ShowNowPlayingInOverlayCheckBox" Style="{StaticResource SwitchRow}" Content="Show the current track"
@@ -473,8 +514,11 @@
                 <ColumnDefinition Width="190"/>
                 <ColumnDefinition Width="*"/>
               </Grid.ColumnDefinitions>
-              <StackPanel Margin="0,8,28,0">
-                <TextBlock Text="Order" Style="{StaticResource SectionTitle}"/>
+              <StackPanel Margin="0,4,20,0">
+                <StackPanel Orientation="Horizontal">
+                  <ContentControl Style="{StaticResource Badge}" Content="{StaticResource IconGrip}" Background="{StaticResource AquaBrush}" Margin="0,0,11,0"/>
+                  <TextBlock Text="Order" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+                </StackPanel>
                 <TextBlock Text="Drag to rearrange, top to bottom." Style="{StaticResource Hint}" Margin="0,6,0,0"/>
               </StackPanel>
               <StackPanel Grid.Column="1">
@@ -505,8 +549,11 @@
                 <ColumnDefinition Width="190"/>
                 <ColumnDefinition Width="*"/>
               </Grid.ColumnDefinitions>
-              <StackPanel Margin="0,8,28,0">
-                <TextBlock Text="Startup" Style="{StaticResource SectionTitle}"/>
+              <StackPanel Margin="0,4,20,0">
+                <StackPanel Orientation="Horizontal">
+                  <ContentControl Style="{StaticResource Badge}" Content="{StaticResource IconPower}" Background="{StaticResource BlueBrush}" Margin="0,0,11,0"/>
+                  <TextBlock Text="Startup" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+                </StackPanel>
               </StackPanel>
               <StackPanel Grid.Column="1">
                 <CheckBox x:Name="StartWithWindowsCheckBox" Style="{StaticResource SwitchRow}" Content="Start with Windows"
@@ -526,8 +573,11 @@
                 <ColumnDefinition Width="190"/>
                 <ColumnDefinition Width="*"/>
               </Grid.ColumnDefinitions>
-              <StackPanel Margin="0,8,28,0">
-                <TextBlock Text="Low battery" Style="{StaticResource SectionTitle}"/>
+              <StackPanel Margin="0,4,20,0">
+                <StackPanel Orientation="Horizontal">
+                  <ContentControl Style="{StaticResource Badge}" Content="{StaticResource IconBatteryLow}" Background="{StaticResource PinkBrush}" Margin="0,0,11,0"/>
+                  <TextBlock Text="Low battery" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+                </StackPanel>
               </StackPanel>
               <StackPanel Grid.Column="1">
                 <Grid Margin="0,6,0,0">
@@ -554,8 +604,11 @@
                 <ColumnDefinition Width="190"/>
                 <ColumnDefinition Width="*"/>
               </Grid.ColumnDefinitions>
-              <StackPanel Margin="0,8,28,0">
-                <TextBlock Text="Updates" Style="{StaticResource SectionTitle}"/>
+              <StackPanel Margin="0,4,20,0">
+                <StackPanel Orientation="Horizontal">
+                  <ContentControl Style="{StaticResource Badge}" Content="{StaticResource IconRefresh}" Background="{StaticResource AquaBrush}" Margin="0,0,11,0"/>
+                  <TextBlock Text="Updates" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+                </StackPanel>
               </StackPanel>
               <StackPanel Grid.Column="1">
                 <Grid Margin="0,4,0,4">
@@ -604,8 +657,11 @@
                 <ColumnDefinition Width="190"/>
                 <ColumnDefinition Width="*"/>
               </Grid.ColumnDefinitions>
-              <StackPanel Margin="0,8,28,0">
-                <TextBlock Text="About" Style="{StaticResource SectionTitle}"/>
+              <StackPanel Margin="0,4,20,0">
+                <StackPanel Orientation="Horizontal">
+                  <ContentControl Style="{StaticResource Badge}" Content="{StaticResource IconInfo}" Background="{StaticResource SkyBrush}" Margin="0,0,11,0"/>
+                  <TextBlock Text="About" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+                </StackPanel>
               </StackPanel>
               <StackPanel Grid.Column="1">
                 <TextBlock Style="{StaticResource Label}" Margin="0,8,0,0"

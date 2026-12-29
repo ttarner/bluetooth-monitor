@@ -30,6 +30,7 @@ public sealed class AppSettings
     public double OverlayBackgroundOpacity { get; set; } = 0.78d;
     public double OverlayTextOpacity { get; set; } = 1d;
     public double OverlayScale { get; set; } = 1d;
+    public bool OverlayAllWhite { get; set; }
     public bool ShowClockInOverlay { get; set; }
     public bool ShowCpuInOverlay { get; set; }
     public bool ShowCpuTemperatureInOverlay { get; set; }

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
   <!-- Drawn on the pixel grid; the Bluetooth mark is unreadable this small. -->
-  <path d="M15 5.5h.2a.8.8 0 0 1 .8.8v3.4a.8.8 0 0 1-.8.8H15z" fill="#F3EFE7"/>
-  <rect x="0.75" y="1.25" width="13.5" height="13.5" rx="3.4" fill="#171615" stroke="#F3EFE7" stroke-width="1.5"/>
+  <path d="M15 5.5h.2a.8.8 0 0 1 .8.8v3.4a.8.8 0 0 1-.8.8H15z" fill="#F3F8FC"/>
+  <rect x="0.75" y="1.25" width="13.5" height="13.5" rx="3.4" fill="#0F1822" stroke="#F3F8FC" stroke-width="1.5"/>
   <path d="M4 3h5v10H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" fill="#6FD08C"/>
 </svg>

@@ -65,9 +65,9 @@ The overlay shows its loading and error states inline. To manually validate thos
 
 ## Tray icon
 
-Minimizing the dashboard hides it to the notification area while monitoring continues. Closing the window exits the app by default, or can keep it in the tray if **Keep running when closed** is enabled. Double-click the tray icon to reopen it. Its menu can open the dashboard, toggle the overlay, or exit the application completely.
+Minimizing the dashboard hides it to the notification area while monitoring continues. Closing the window exits the app by default, or can keep it in the tray if **Keep running when closed** is enabled. The tray icon is a small battery that shows the lowest charge among your connected devices; hover over it to see which device that is. It is empty when no device reports a level. Double-click the tray icon to reopen it. Its menu can open the dashboard, toggle the overlay, or exit the application completely.
 
-![Bluetooth Battery Monitor notification-area menu with options to open the app, toggle the overlay, or exit](doc/images/bbm-tray.png)
+![Tray icon states: no reading, low, medium, high, and full](doc/images/bbm-tray.png)
 
 ## Start with Windows
 

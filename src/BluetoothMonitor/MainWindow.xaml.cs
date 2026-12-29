@@ -1,7 +1,5 @@
 using System.ComponentModel;
 using System.Collections.ObjectModel;
-using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -57,6 +55,7 @@ public partial class MainWindow : Window
     private OverlayWindow? _overlay;
     private HwndSource? _source;
     private Forms.NotifyIcon? _trayIcon;
+    private (int? Level, string Color, bool LightTaskbar, int Size) _trayIconState;
     private readonly Dictionary<OverlayPosition, Forms.ToolStripMenuItem> _trayOverlayPositionItems = [];
     private readonly IUpdateService _updateService = new UpdateService();
     private UpdateInfo? _latestUpdateInfo;
@@ -217,11 +216,12 @@ public partial class MainWindow : Window
 
         _trayIcon = new Forms.NotifyIcon
         {
-            Icon = CreateTrayIcon(),
-            Text = "Bluetooth Battery Monitor",
-            ContextMenuStrip = menu,
-            Visible = true
+            ContextMenuStrip = menu
         };
+        UpdateTrayIcon();
+        _trayIcon.Visible = true;
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         _trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(ShowMainWindow);
         _trayIcon.BalloonTipClicked += (_, _) => Dispatcher.Invoke(PromptOrShowUpdate);
     }
@@ -247,42 +247,56 @@ public partial class MainWindow : Window
         return rootItem;
     }
 
-    private static System.Drawing.Icon CreateTrayIcon()
+    /// <summary>Shows the lowest battery in the tray, since that is the one to act on.</summary>
+    private void UpdateTrayIcon()
     {
-        var executablePath = Environment.ProcessPath;
-        if (!string.IsNullOrWhiteSpace(executablePath))
+        if (_trayIcon is null)
+            return;
+
+        var lowest = _batteryService.Devices
+            .Where(device => device.BatteryLevel is not null)
+            .MinBy(device => device.BatteryLevel);
+        var state = (
+            Level: lowest?.BatteryLevel,
+            Color: lowest?.BatteryColor ?? "#A8A297",
+            LightTaskbar: IsTaskbarLight(),
+            Size: Forms.SystemInformation.SmallIconSize.Width);
+
+        if (_trayIcon.Icon is null || state != _trayIconState)
         {
-            var extractedIcon = System.Drawing.Icon.ExtractAssociatedIcon(executablePath);
-            if (extractedIcon is not null)
-                return (System.Drawing.Icon)extractedIcon.Clone();
+            var previous = _trayIcon.Icon;
+            _trayIcon.Icon = TrayIconRenderer.Render(state.Level, (Media.Color)Media.ColorConverter.ConvertFromString(state.Color), state.LightTaskbar, state.Size);
+            _trayIconState = state;
+            previous?.Dispose();
         }
 
-        using var bitmap = new Bitmap(32, 32);
-        using (var graphics = Graphics.FromImage(bitmap))
-        {
-            graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            graphics.Clear(Color.Transparent);
-            using var background = new SolidBrush(Color.FromArgb(27, 31, 39));
-            graphics.FillEllipse(background, 1, 1, 30, 30);
+        var text = lowest is null
+            ? "Bluetooth Battery Monitor"
+            : $"{lowest.BatteryText} {lowest.DisplayName}";
+        // Windows limits tray tooltips to 127 characters.
+        _trayIcon.Text = text.Length > 127 ? text[..127] : text;
+    }
 
-            using var pen = new Pen(Color.FromArgb(110, 231, 216), 2.5f);
-            graphics.DrawRectangle(pen, new Rectangle(8, 10, 15, 13));
-            graphics.DrawLine(pen, 24, 14, 24, 19);
-            using var charge = new SolidBrush(Color.FromArgb(110, 231, 216));
-            graphics.FillRectangle(charge, 11, 13, 8, 7);
-        }
-
-        var handle = bitmap.GetHicon();
+    private static bool IsTaskbarLight()
+    {
         try
         {
-            using var icon = System.Drawing.Icon.FromHandle(handle);
-            return (System.Drawing.Icon)icon.Clone();
+            return Microsoft.Win32.Registry.GetValue(
+                @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+                "SystemUsesLightTheme",
+                0) is 1;
         }
-        finally
+        catch
         {
-            DestroyIcon(handle);
+            return false;
         }
     }
+
+    private void OnUserPreferenceChanged(object sender, Microsoft.Win32.UserPreferenceChangedEventArgs e) =>
+        Dispatcher.BeginInvoke(UpdateTrayIcon);
+
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e) =>
+        Dispatcher.BeginInvoke(UpdateTrayIcon);
 
     private void ShowMainWindow()
     {
@@ -641,6 +655,7 @@ public partial class MainWindow : Window
             or nameof(BluetoothDeviceViewModel.DisplayName))
         {
             UpdateDevicesHeadline();
+            UpdateTrayIcon();
         }
     }
 
@@ -976,6 +991,7 @@ public partial class MainWindow : Window
             ? "Waiting for a device to connect"
             : $"{count} connected device{(count == 1 ? "" : "s")}";
         UpdateDevicesHeadline();
+        UpdateTrayIcon();
     }
 
     private void RestoreDeviceOverlayVisibility(BluetoothDeviceViewModel device)
@@ -1049,6 +1065,8 @@ public partial class MainWindow : Window
         _weatherHttpClient.Dispose();
         if (_trayIcon is not null)
         {
+            Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             _trayIcon.Visible = false;
             _trayIcon.ContextMenuStrip?.Dispose();
             _trayIcon.Icon?.Dispose();
@@ -1311,9 +1329,6 @@ public partial class MainWindow : Window
 
     [DllImport("user32.dll")]
     private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
-
-    [DllImport("user32.dll")]
-    private static extern bool DestroyIcon(IntPtr handle);
 
     [DllImport("user32.dll")]
     private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);

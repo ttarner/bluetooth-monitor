@@ -313,13 +313,12 @@
                     <Grid Height="6">
                     <Rectangle Width="24" HorizontalAlignment="Left" RadiusX="2" RadiusY="2" Fill="{StaticResource TextBrush}"/>
                     <StackPanel x:Name="OverlayPreviewAccents" Orientation="Horizontal" HorizontalAlignment="Right">
-                      <Ellipse Width="6" Height="6" Tag="SunBrush"/>
-                      <Ellipse Width="6" Height="6" Margin="2,0" Tag="PinkBrush"/>
-                      <Ellipse Width="6" Height="6" Tag="SkyBrush"/>
+                      <Ellipse Width="6" Height="6" Margin="0,0,2,0" Tag="SunBrush"/>
+                      <Ellipse Width="6" Height="6" Tag="PinkBrush"/>
                     </StackPanel>
                   </Grid>
-                    <Rectangle Height="6" Margin="0,5,0,0" RadiusX="2" RadiusY="2" Fill="#6FD08C"/>
-                    <Rectangle Height="6" Width="30" Margin="0,3,0,0" HorizontalAlignment="Left" RadiusX="2" RadiusY="2" Fill="#F5B83D"/>
+                    <Rectangle x:Name="OverlayPreviewHighCharge" Height="6" Margin="0,5,0,0" RadiusX="2" RadiusY="2"/>
+                    <Rectangle x:Name="OverlayPreviewMediumCharge" Height="6" Width="30" Margin="0,3,0,0" HorizontalAlignment="Left" RadiusX="2" RadiusY="2"/>
                   </StackPanel>
                 </Grid>
               </Grid>
@@ -381,14 +380,10 @@
                 <ContentControl Style="{StaticResource Badge}" Content="{StaticResource IconDrop}" Background="{StaticResource BlueBrush}" Margin="0,0,11,0"/>
                 <TextBlock Text="Colors" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
               </StackPanel>
-              <StackPanel Grid.Column="1" Margin="0,4,0,0">
-                <StackPanel Orientation="Horizontal">
-                  <RadioButton x:Name="ColorModeColorButton" Style="{StaticResource Choice}" GroupName="OverlayColorMode"
-                               Content="Color" Tag="Color" Checked="OverlayColorMode_Checked"/>
-                  <RadioButton x:Name="ColorModeWhiteButton" Style="{StaticResource Choice}" GroupName="OverlayColorMode"
-                               Content="White" Tag="White" Checked="OverlayColorMode_Checked"/>
-                </StackPanel>
-                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="White keeps color for battery levels only."/>
+              <StackPanel Grid.Column="1">
+                <CheckBox x:Name="OverlayAllWhiteCheckBox" Style="{StaticResource SwitchRow}" Content="All white"
+                          Tag="Shows the whole overlay in white, battery levels included."
+                          Checked="OverlayAllWhite_Changed" Unchecked="OverlayAllWhite_Changed"/>
               </StackPanel>
             </Grid>
           </Border>

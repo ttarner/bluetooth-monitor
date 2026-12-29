@@ -14,11 +14,10 @@
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
   <Window.Resources>
-    <!-- Overlay*Brush resources come from SetColorMode. -->
+    <!-- Overlay*Brush resources come from SetAllWhite. -->
     <!-- Label left, value right. Collapsed cells leave no gap in the grid. -->
     <Style x:Key="StatLabel" TargetType="TextBlock">
       <Setter Property="FontSize" Value="12"/>
-      <Setter Property="Foreground" Value="{DynamicResource OverlayMutedBrush}"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
     <Style x:Key="StatValue" TargetType="TextBlock">
@@ -26,6 +25,26 @@
       <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <!-- Battery parts take the charge colour, or white when IsAllWhite is on. -->
+    <Style x:Key="OverlayCharge" TargetType="ProgressBar" BasedOn="{StaticResource Charge}">
+      <Setter Property="Foreground" Value="{Binding BatteryColor}"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsAllWhite, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+          <Setter Property="Foreground" Value="White"/>
+          <!-- Fainter than a coloured fill, so the white name and level stay readable on it. -->
+          <Setter Property="Opacity" Value="0.5"/>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="OverlayBolt" TargetType="ContentControl" BasedOn="{StaticResource SolidIcon}">
+      <Setter Property="Foreground" Value="{Binding BatteryColor}"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsAllWhite, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+          <Setter Property="Foreground" Value="White"/>
+        </DataTrigger>
+      </Style.Triggers>
     </Style>
 
     <Style x:Key="WeatherIcon" TargetType="ContentControl" BasedOn="{StaticResource Icon}">
@@ -96,27 +115,27 @@
           <UniformGrid Columns="2" Margin="0,0,-16,0">
             <DockPanel Margin="0,2,16,2" Visibility="{Binding SystemWidget.ShowCpu, Converter={StaticResource BoolToVisibility}}">
               <TextBlock Style="{StaticResource StatValue}" Text="{Binding SystemWidget.CpuText}"/>
-              <TextBlock Style="{StaticResource StatLabel}" Text="CPU" Foreground="{DynamicResource OverlayCpuBrush}"/>
+              <TextBlock Style="{StaticResource StatLabel}" Text="CPU"/>
             </DockPanel>
             <DockPanel Margin="0,2,16,2" Visibility="{Binding SystemWidget.ShowRam, Converter={StaticResource BoolToVisibility}}">
               <TextBlock Style="{StaticResource StatValue}" Text="{Binding SystemWidget.RamText}"/>
-              <TextBlock Style="{StaticResource StatLabel}" Text="RAM" Foreground="{DynamicResource OverlayRamBrush}"/>
+              <TextBlock Style="{StaticResource StatLabel}" Text="RAM"/>
             </DockPanel>
             <DockPanel Margin="0,2,16,2" Visibility="{Binding SystemWidget.ShowCpuTemperature, Converter={StaticResource BoolToVisibility}}">
               <TextBlock Style="{StaticResource StatValue}" Text="{Binding SystemWidget.CpuTemperatureText}"/>
-              <TextBlock Style="{StaticResource StatLabel}" Text="CPU temp" Foreground="{DynamicResource OverlayCpuBrush}"/>
+              <TextBlock Style="{StaticResource StatLabel}" Text="CPU temp"/>
             </DockPanel>
             <DockPanel Margin="0,2,16,2" Visibility="{Binding SystemWidget.ShowGpuTemperature, Converter={StaticResource BoolToVisibility}}">
               <TextBlock Style="{StaticResource StatValue}" Text="{Binding SystemWidget.GpuTemperatureText}"/>
-              <TextBlock Style="{StaticResource StatLabel}" Text="GPU temp" Foreground="{DynamicResource OverlayGpuBrush}"/>
+              <TextBlock Style="{StaticResource StatLabel}" Text="GPU temp"/>
             </DockPanel>
             <DockPanel Margin="0,2,16,2" Visibility="{Binding SystemWidget.ShowNetworkIn, Converter={StaticResource BoolToVisibility}}">
               <TextBlock Style="{StaticResource StatValue}" Text="{Binding SystemWidget.NetworkInText}"/>
-              <TextBlock Style="{StaticResource StatLabel}" Text="Down" Foreground="{DynamicResource OverlayNetworkBrush}"/>
+              <TextBlock Style="{StaticResource StatLabel}" Text="Down"/>
             </DockPanel>
             <DockPanel Margin="0,2,16,2" Visibility="{Binding SystemWidget.ShowNetworkOut, Converter={StaticResource BoolToVisibility}}">
               <TextBlock Style="{StaticResource StatValue}" Text="{Binding SystemWidget.NetworkOutText}"/>
-              <TextBlock Style="{StaticResource StatLabel}" Text="Up" Foreground="{DynamicResource OverlayNetworkBrush}"/>
+              <TextBlock Style="{StaticResource StatLabel}" Text="Up"/>
             </DockPanel>
           </UniformGrid>
         </StackPanel>
@@ -145,15 +164,15 @@
                 </Grid.ColumnDefinitions>
                 <Border Background="#26FFFFFF" CornerRadius="9"/>
                 <Border Grid.Column="1" Width="3" Height="12" HorizontalAlignment="Right" CornerRadius="0,2,2,0" Background="#59FFFFFF"/>
-                <ProgressBar Style="{StaticResource Charge}" Tag="9"
-                             Value="{Binding BatteryWidth, Mode=OneWay}" Foreground="{Binding BatteryColor}"/>
+                <ProgressBar Style="{StaticResource OverlayCharge}" Tag="9"
+                             Value="{Binding BatteryWidth, Mode=OneWay}"/>
                 <DockPanel Margin="10,0,11,0">
                   <TextBlock DockPanel.Dock="Right" Text="{Binding BatteryText}" FontFamily="{StaticResource DisplayFont}" FontSize="15" VerticalAlignment="Center"/>
-                  <ContentControl DockPanel.Dock="Right" Style="{StaticResource SolidIcon}" Width="13" Height="13" Margin="6,0,3,0"
-                                  Content="{StaticResource IconBolt}" Foreground="{Binding BatteryColor}"
+                  <ContentControl DockPanel.Dock="Right" Style="{StaticResource OverlayBolt}" Width="13" Height="13" Margin="6,0,3,0"
+                                  Content="{StaticResource IconBolt}"
                                   Visibility="{Binding IsCharging, Converter={StaticResource BoolToVisibility}}"/>
                   <ContentControl DockPanel.Dock="Right" Style="{StaticResource Icon}" Width="14" Height="14" Margin="6,0,4,0"
-                                  Content="{StaticResource IconWarning}" Foreground="{StaticResource WarningBrush}"
+                                  Content="{StaticResource IconWarning}" Foreground="{DynamicResource OverlayWarningBrush}"
                                   Visibility="{Binding HasBatteryWarning, Converter={StaticResource BoolToVisibility}}"/>
                   <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 </DockPanel>

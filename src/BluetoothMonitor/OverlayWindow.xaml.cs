@@ -29,7 +29,7 @@ public partial class OverlayWindow : Window
     private static readonly System.Windows.Media.Brush SoftWhite = CreateBrush(0xC4, 0xFF);
     private static readonly System.Windows.Media.Brush NeutralSurface = CreateBrush(0xFF, 0x14);
 
-    private static readonly (string Key, string ColorResource, System.Windows.Media.Brush White)[] ColorModeBrushes =
+    private static readonly (string Key, string ColorResource, System.Windows.Media.Brush White)[] SwitchableBrushes =
     [
         ("OverlayTextBrush", "TextBrush", White),
         ("OverlayMutedBrush", "MutedBrush", SoftWhite),
@@ -37,11 +37,14 @@ public partial class OverlayWindow : Window
         ("OverlayErrorBrush", "DangerBrush", White),
         ("OverlayWeatherBrush", "SunBrush", White),
         ("OverlayMusicBrush", "PinkBrush", White),
-        ("OverlayCpuBrush", "SkyBrush", SoftWhite),
-        ("OverlayGpuBrush", "SunBrush", SoftWhite),
-        ("OverlayRamBrush", "PinkBrush", SoftWhite),
-        ("OverlayNetworkBrush", "AquaBrush", SoftWhite)
+        ("OverlayWarningBrush", "WarningBrush", White)
     ];
+
+    public static readonly DependencyProperty IsAllWhiteProperty = DependencyProperty.Register(
+        nameof(IsAllWhite), typeof(bool), typeof(OverlayWindow), new PropertyMetadata(false));
+
+    /// <summary>True while the overlay shows everything in white. Change it with <see cref="SetAllWhite"/>.</summary>
+    public bool IsAllWhite => (bool)GetValue(IsAllWhiteProperty);
 
     private OverlayPosition _position;
     private readonly IntPtr _referenceWindowHandle;
@@ -216,21 +219,18 @@ public partial class OverlayWindow : Window
 
     public void ApplyAppearanceSettings(AppSettings settings)
     {
-        SetColorMode(settings.OverlayColorMode);
+        SetAllWhite(settings.OverlayAllWhite);
         SetBackgroundOpacity(settings.OverlayBackgroundOpacity);
         SetTextOpacity(settings.OverlayTextOpacity);
         SetScale(settings.OverlayScale);
     }
 
-    /// <summary>Switches labels and icons between their own hues and plain white. Battery colours stay as they are.</summary>
-    public void SetColorMode(OverlayColorMode mode)
+    /// <summary>Shows everything in white, battery levels included, or in the regular colours.</summary>
+    public void SetAllWhite(bool allWhite)
     {
-        foreach (var (key, colorResource, white) in ColorModeBrushes)
-        {
-            Resources[key] = mode == OverlayColorMode.White
-                ? white
-                : FindResource(colorResource);
-        }
+        SetValue(IsAllWhiteProperty, allWhite);
+        foreach (var (key, colorResource, white) in SwitchableBrushes)
+            Resources[key] = allWhite ? white : FindResource(colorResource);
     }
 
     public void SetBackgroundOpacity(double opacity) =>

@@ -35,7 +35,7 @@ The main window uses a custom rounded window shell with explicit 8 px clipping t
 
 ## Settings
 
-The **Overlay** tab holds everything about the overlay: position, size, background and text opacity, colors, widgets, and their order. **Colors** switches between full color and white, which keeps color for battery levels only. The **Settings** tab covers startup, tray behavior, the low-battery level, and updates.
+The **Overlay** tab holds everything about the overlay: position, size, background and text opacity, colors, widgets, and their order. Turn on **All white** to show the whole overlay in white, battery levels included. The **Settings** tab covers startup, tray behavior, the low-battery level, and updates.
 
 Customize the overlay position, scale, background and text opacity, and choose whether to show weather, now playing, anime info, the clock, CPU, CPU temperature, GPU temperature, RAM, and network activity. Weather, now playing, and anime info are enabled by default; the live system widget is opt-in. Now playing reads Windows media sessions, so it works with Spotify, its PWA, and other apps that publish media metadata. Opening and ending labels use the public AnimeThemes API; soundtrack labels remain a best-effort local classification when a track is not listed as an anime theme.
 

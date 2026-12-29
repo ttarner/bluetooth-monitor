@@ -17,6 +17,10 @@ namespace BluetoothMonitor;
 
 public partial class MainWindow : Window
 {
+    private static readonly Media.Brush PreviewHighCharge = new Media.SolidColorBrush(Media.Color.FromRgb(0x6F, 0xD0, 0x8C));
+    private static readonly Media.Brush PreviewMediumCharge = new Media.SolidColorBrush(Media.Color.FromRgb(0xF5, 0xB8, 0x3D));
+    private static readonly Media.Brush PreviewWhiteCharge = new Media.SolidColorBrush(Media.Color.FromArgb(0x99, 0xFF, 0xFF, 0xFF));
+
     private sealed class OverlayWidgetOrderItem
     {
         public required string Key { get; init; }
@@ -109,7 +113,7 @@ public partial class MainWindow : Window
         SyncOverlayWidgetOrderUi();
         BluetoothDeviceViewModel.SetLowBatteryThreshold(_settings.LowBatteryThreshold);
         SyncOverlayPositionButtons(_settings.OverlayPosition);
-        SyncOverlayColorMode(_settings.OverlayColorMode);
+        SyncOverlayAllWhite();
         _initializingSettings = false;
         _batteryService = new BluetoothBatteryService(Dispatcher);
         _playStationBatteryService = new PlayStationBatteryService();
@@ -384,27 +388,30 @@ public partial class MainWindow : Window
         SetOverlayPosition(position);
     }
 
-    private void OverlayColorMode_Checked(object sender, RoutedEventArgs e)
+    private void OverlayAllWhite_Changed(object sender, RoutedEventArgs e)
     {
-        if (_initializingSettings
-            || sender is not System.Windows.Controls.RadioButton { Tag: string tag }
-            || !Enum.TryParse<OverlayColorMode>(tag, out var mode))
-        {
+        if (_initializingSettings)
             return;
-        }
 
-        _settings.OverlayColorMode = mode;
+        _settings.OverlayAllWhite = OverlayAllWhiteCheckBox.IsChecked == true;
         _settings.Save();
-        SyncOverlayColorMode(mode);
-        _overlay?.SetColorMode(mode);
+        UpdateOverlayPreviewColors();
+        _overlay?.SetAllWhite(_settings.OverlayAllWhite);
     }
 
-    private void SyncOverlayColorMode(OverlayColorMode mode)
+    private void SyncOverlayAllWhite()
     {
-        ColorModeColorButton.IsChecked = mode == OverlayColorMode.Color;
-        ColorModeWhiteButton.IsChecked = mode == OverlayColorMode.White;
+        OverlayAllWhiteCheckBox.IsChecked = _settings.OverlayAllWhite;
+        UpdateOverlayPreviewColors();
+    }
+
+    private void UpdateOverlayPreviewColors()
+    {
+        var allWhite = _settings.OverlayAllWhite;
         foreach (var accent in OverlayPreviewAccents.Children.OfType<System.Windows.Shapes.Ellipse>())
-            accent.Fill = (Media.Brush)FindResource(mode == OverlayColorMode.White ? "TextBrush" : accent.Tag);
+            accent.Fill = (Media.Brush)FindResource(allWhite ? "TextBrush" : accent.Tag);
+        OverlayPreviewHighCharge.Fill = allWhite ? PreviewWhiteCharge : PreviewHighCharge;
+        OverlayPreviewMediumCharge.Fill = allWhite ? PreviewWhiteCharge : PreviewMediumCharge;
     }
 
     private void StartupOption_Changed(object sender, RoutedEventArgs e)
@@ -525,7 +532,7 @@ public partial class MainWindow : Window
 
         _settings.OverlayPosition = OverlayPosition.TopRight;
         _settings.OverlayScale = 1d;
-        _settings.OverlayColorMode = OverlayColorMode.Color;
+        _settings.OverlayAllWhite = false;
         _settings.OverlayBackgroundOpacity = 0.78d;
         _settings.OverlayTextOpacity = 1d;
         _settings.ShowClockInOverlay = false;
@@ -542,7 +549,7 @@ public partial class MainWindow : Window
         _settings.OverlayWidgetOrder = [.. OverlayWidgetOrderSettings.Defaults.Select(widget => widget.ToString())];
 
         SyncOverlayPositionButtons(_settings.OverlayPosition);
-        SyncOverlayColorMode(_settings.OverlayColorMode);
+        SyncOverlayAllWhite();
         SyncOverlayWidgetOrderUi();
         ShowClockInOverlayCheckBox.IsChecked = false;
         ShowCpuInOverlayCheckBox.IsChecked = false;
@@ -568,7 +575,7 @@ public partial class MainWindow : Window
         _settings.Save();
         _overlay?.SetPosition(_settings.OverlayPosition);
         _overlay?.SetScale(_settings.OverlayScale);
-        _overlay?.SetColorMode(_settings.OverlayColorMode);
+        _overlay?.SetAllWhite(_settings.OverlayAllWhite);
         _overlay?.SetBackgroundOpacity(_settings.OverlayBackgroundOpacity);
         _overlay?.SetTextOpacity(_settings.OverlayTextOpacity);
         _overlay?.ApplySystemWidgetSettings(_settings);

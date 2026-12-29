@@ -361,35 +361,6 @@
     </Setter>
   </Style>
 
-  <!-- One of a few choices, side by side -->
-  <Style x:Key="Choice" TargetType="RadioButton">
-    <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
-    <Setter Property="FontSize" Value="13"/>
-    <Setter Property="Margin" Value="0,0,8,0"/>
-    <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-    <Setter Property="Template">
-      <Setter.Value>
-        <ControlTemplate TargetType="RadioButton">
-          <Border x:Name="Chrome" Background="Transparent" BorderBrush="{StaticResource ControlLineBrush}"
-                  BorderThickness="1" CornerRadius="9" Padding="18,7">
-            <ContentPresenter VerticalAlignment="Center"/>
-          </Border>
-          <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
-            </Trigger>
-            <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="Chrome" Property="Background" Value="{StaticResource AccentBrush}"/>
-              <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
-              <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
-            </Trigger>
-          </ControlTemplate.Triggers>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
-  </Style>
-
   <!-- Inputs -->
   <Style TargetType="TextBox">
     <Setter Property="Height" Value="36"/>

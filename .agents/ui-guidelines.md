@@ -17,7 +17,8 @@ Main UI files:
 One idea: every device row is a battery. The row is the battery body, the tinted fill is the charge.
 
 - ink blue surfaces, light text, and a sky blue accent (no purple) (`AccentBrush`) for selected and primary controls
-- each device type and settings section has its own hue, shown on a `Badge` tile; the overlay reuses these hues for its labels in Color mode, and shows only battery levels in color in White mode (`OverlayColorMode`)
+- each device type and settings section has its own hue, shown on a `Badge` tile
+- the overlay keeps hardware stats white, with color for the weather and music icons and battery levels; the `OverlayAllWhite` setting turns everything white, battery levels included
 - green, amber and red mean battery charge, warnings and errors; keep other hues clear of them
 - text on accent or badge colours is dark (`InkBrush`)
 - `Bahnschrift` for titles and numbers, Segoe UI for everything else

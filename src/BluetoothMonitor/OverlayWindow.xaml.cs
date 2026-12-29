@@ -3,7 +3,6 @@ using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
-using System.Windows.Media;
 using System.Windows.Controls;
 using BluetoothMonitor.Models;
 using BluetoothMonitor.Services;
@@ -24,7 +23,7 @@ public partial class OverlayWindow : Window
     private const int WsExToolWindow = 0x00000080;
     private const int WsExNoActivate = 0x08000000;
     private const double ScreenMargin = 24;
-    private const double MinimumOverlayHeight = 96d;
+    private const double MinimumOverlayHeight = 32d;
 
     private OverlayPosition _position;
     private readonly IntPtr _referenceWindowHandle;
@@ -167,10 +166,10 @@ public partial class OverlayWindow : Window
 
         var widgets = new Dictionary<OverlayWidgetKind, UIElement>
         {
-            [OverlayWidgetKind.Weather] = WeatherWidgetBackground,
-            [OverlayWidgetKind.System] = SystemWidgetBackground,
-            [OverlayWidgetKind.NowPlaying] = NowPlayingWidgetBackground,
-            [OverlayWidgetKind.Devices] = DevicesItemsControl
+            [OverlayWidgetKind.Weather] = WeatherSection,
+            [OverlayWidgetKind.System] = SystemSection,
+            [OverlayWidgetKind.NowPlaying] = NowPlayingSection,
+            [OverlayWidgetKind.Devices] = DevicesSection
         };
 
         OverlayWidgetsPanel.Children.Clear();
@@ -204,27 +203,11 @@ public partial class OverlayWindow : Window
         SetScale(settings.OverlayScale);
     }
 
-    public void SetBackgroundOpacity(double opacity)
-    {
-        var value = Math.Clamp(opacity, 0d, 1d);
-        SetBackgroundBrushOpacity(OverlayRoot, value);
-        SetBackgroundBrushOpacity(WeatherWidgetBackground, value);
-        SetBackgroundBrushOpacity(SystemWidgetBackground, value);
-        SetBackgroundBrushOpacity(NowPlayingWidgetBackground, value);
-    }
+    public void SetBackgroundOpacity(double opacity) =>
+        OverlayBackground.Opacity = Math.Clamp(opacity, 0d, 1d);
 
-    public void SetTextOpacity(double opacity)
-    {
-        var value = Math.Clamp(opacity, 0.15d, 1d);
-        if (WeatherWidgetBackground is not null)
-            WeatherWidgetBackground.Opacity = value;
-        if (SystemWidgetContent is not null)
-            SystemWidgetContent.Opacity = value;
-        if (NowPlayingWidgetBackground is not null)
-            NowPlayingWidgetBackground.Opacity = value;
-        if (DevicesItemsControl is not null)
-            DevicesItemsControl.Opacity = value;
-    }
+    public void SetTextOpacity(double opacity) =>
+        OverlayContent.Opacity = Math.Clamp(opacity, 0.15d, 1d);
 
     public void SetScale(double scale)
     {
@@ -298,18 +281,18 @@ public partial class OverlayWindow : Window
     {
         var snapshot = await Task.Run(_systemStatsService.Capture, _temperatureCancellation.Token);
         _viewModel.SystemWidget.TimeText = snapshot.TimeText;
-        _viewModel.SystemWidget.CpuText = $"CPU {FormatPercent(snapshot.CpuUsagePercent)}";
-        _viewModel.SystemWidget.RamText = $"RAM {FormatPercent(snapshot.RamUsagePercent)}";
-        _viewModel.SystemWidget.NetworkInText = $"IN {FormatRate(snapshot.DownloadBytesPerSecond)}";
-        _viewModel.SystemWidget.NetworkOutText = $"OUT {FormatRate(snapshot.UploadBytesPerSecond)}";
+        _viewModel.SystemWidget.CpuText = FormatPercent(snapshot.CpuUsagePercent);
+        _viewModel.SystemWidget.RamText = FormatPercent(snapshot.RamUsagePercent);
+        _viewModel.SystemWidget.NetworkInText = FormatRate(snapshot.DownloadBytesPerSecond);
+        _viewModel.SystemWidget.NetworkOutText = FormatRate(snapshot.UploadBytesPerSecond);
         await _temperatureViewModel.RefreshIfStaleAsync(_temperatureCancellation.Token);
         SyncTemperatureText();
     }
 
     private void SyncTemperatureText()
     {
-        _viewModel.SystemWidget.CpuTemperatureText = $"CPU TMP {_temperatureViewModel.CpuText}";
-        _viewModel.SystemWidget.GpuTemperatureText = $"GPU TMP {_temperatureViewModel.GpuText}";
+        _viewModel.SystemWidget.CpuTemperatureText = _temperatureViewModel.CpuText;
+        _viewModel.SystemWidget.GpuTemperatureText = _temperatureViewModel.GpuText;
     }
 
     private static TemperatureTelemetryOptions CreateTemperatureOptions(AppSettings settings) =>
@@ -396,22 +379,6 @@ public partial class OverlayWindow : Window
             DwmWindowCornerPreferenceAttribute,
             ref preference,
             sizeof(uint));
-    }
-
-    private static void SetBackgroundBrushOpacity(System.Windows.Controls.Border? border, double opacity)
-    {
-        if (border?.Background is not SolidColorBrush brush)
-            return;
-
-        if (!brush.IsFrozen)
-        {
-            brush.Opacity = opacity;
-            return;
-        }
-
-        var mutableBrush = brush.Clone();
-        mutableBrush.Opacity = opacity;
-        border.Background = mutableBrush;
     }
 
     private static string FormatRate(double? bytesPerSecond)

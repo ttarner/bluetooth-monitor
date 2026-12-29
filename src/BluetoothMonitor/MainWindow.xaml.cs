@@ -28,9 +28,9 @@ public partial class MainWindow : Window
 
     private enum MainView
     {
-        Dashboard,
-        Settings,
-        About
+        Devices,
+        Overlay,
+        Settings
     }
 
     private const int HotkeyId = 0xB711;
@@ -40,8 +40,8 @@ public partial class MainWindow : Window
     private const uint ModControl = 0x0002;
     private const uint ModShift = 0x0004;
     private const uint KeyB = 0x42;
-    private const double MinimumWindowWidth = 900d;
-    private const double MinimumWindowHeight = 680d;
+    private const double MinimumWindowWidth = 760d;
+    private const double MinimumWindowHeight = 560d;
 
     private readonly BluetoothBatteryService _batteryService;
     private readonly PlayStationBatteryService _playStationBatteryService;
@@ -78,9 +78,7 @@ public partial class MainWindow : Window
         _launchedAtStartup = launchedAtStartup;
         InitializeComponent();
         OverlayWidgetOrderListBox.ItemsSource = _overlayWidgetOrderItems;
-        ShowDashboardView();
         UpdateOverlayButtonVisualState();
-        PositionCombo.SelectedValue = _settings.OverlayPosition.ToString();
         StartWithWindowsCheckBox.IsChecked = _settings.StartWithWindows;
         ShowOverlayOnStartupCheckBox.IsChecked = _settings.ShowOverlayOnStartup;
         KeepRunningInTrayOnCloseCheckBox.IsChecked = _settings.KeepRunningInTrayOnClose;
@@ -123,9 +121,15 @@ public partial class MainWindow : Window
             {
                 foreach (BluetoothDeviceViewModel device in args.NewItems)
                 {
+                    device.PropertyChanged += OnDevicePropertyChanged;
                     RestoreDeviceOverlayVisibility(device);
                     RestoreDeviceAlias(device);
                 }
+            }
+            if (args.OldItems is not null)
+            {
+                foreach (BluetoothDeviceViewModel device in args.OldItems)
+                    device.PropertyChanged -= OnDevicePropertyChanged;
             }
             UpdateEmptyState();
             ApplyPlayStationBattery();
@@ -149,6 +153,7 @@ public partial class MainWindow : Window
             ApplySteelSeriesStatus(status));
         _batteryService.WatcherFailed += (_, message) =>
         {
+            DevicesHeadline.Text = "Can't look for devices";
             StatusText.Text = $"Bluetooth discovery failed: {message}";
             EmptyState.Visibility = Visibility.Visible;
         };
@@ -171,7 +176,6 @@ public partial class MainWindow : Window
         };
         SizeChanged += (_, _) =>
         {
-            UpdateResponsiveLayout();
             UpdateWindowFrameClip();
         };
     }
@@ -187,7 +191,6 @@ public partial class MainWindow : Window
         _batteryService.Start();
         _playStationBatteryService.Start();
         _steelSeriesBatteryService.Start();
-        UpdateResponsiveLayout();
         UpdateWindowFrameClip();
         UpdateWindowStateVisuals();
         if (_settings.ShowOverlayOnStartup)
@@ -236,7 +239,7 @@ public partial class MainWindow : Window
                 CheckOnClick = false
             };
             item.Click += (_, _) => Dispatcher.Invoke(() =>
-                SetOverlayPosition(position, updateComboBox: true, updateButtons: true));
+                SetOverlayPosition(position));
             _trayOverlayPositionItems[position] = item;
             rootItem.DropDownItems.Add(item);
         }
@@ -296,42 +299,16 @@ public partial class MainWindow : Window
         ShowMainWindow();
     }
 
-    private void SidebarDashboardButton_Click(object sender, RoutedEventArgs e)
+    private void NavTab_Checked(object sender, RoutedEventArgs e)
     {
-        ShowDashboardView();
-        MainScrollViewer.ScrollToVerticalOffset(0);
-        ShowMainWindow();
-    }
-
-    private void SidebarSettingsButton_Click(object sender, RoutedEventArgs e)
-    {
-        ShowSettingsView();
-        ShowMainWindow();
-    }
-
-    private void SidebarInfoButton_Click(object sender, RoutedEventArgs e)
-    {
-        ShowAboutView();
-        ShowMainWindow();
+        if (sender is System.Windows.Controls.RadioButton { Tag: string tag } && Enum.TryParse<MainView>(tag, out var view))
+            SetCurrentView(view);
     }
 
     private void ExitApplication()
     {
         _exitRequested = true;
         Close();
-    }
-
-    private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        if (e.ClickCount == 2)
-        {
-            WindowState = WindowState == WindowState.Maximized
-                ? WindowState.Normal
-                : WindowState.Maximized;
-            return;
-        }
-
-        DragMove();
     }
 
     private void MinimizeButton_Click(object sender, RoutedEventArgs e) =>
@@ -389,18 +366,7 @@ public partial class MainWindow : Window
         if (!Enum.TryParse<OverlayPosition>(tag, out var position))
             return;
 
-        SetOverlayPosition(position, updateComboBox: true, updateButtons: false);
-    }
-
-    private void PositionCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (PositionCombo.SelectedValue is not string value || !Enum.TryParse<OverlayPosition>(value, out var position))
-            return;
-
-        if (_initializingSettings)
-            return;
-
-        SetOverlayPosition(position, updateComboBox: false, updateButtons: true);
+        SetOverlayPosition(position);
     }
 
     private void StartupOption_Changed(object sender, RoutedEventArgs e)
@@ -445,7 +411,7 @@ public partial class MainWindow : Window
             _weatherValidationCancellation = new CancellationTokenSource();
             var cancellationToken = _weatherValidationCancellation.Token;
             WeatherLocationValidationText.Text = "Checking location…";
-            WeatherLocationValidationText.Foreground = System.Windows.Media.Brushes.LightSkyBlue;
+            WeatherLocationValidationText.Foreground = (Media.Brush)FindResource("MutedBrush");
 
             try
             {
@@ -455,7 +421,7 @@ public partial class MainWindow : Window
                 _lastValidatedWeatherLocation = validatedSnapshot.Location;
                 WeatherLocationTextBox.Text = validatedSnapshot.Location;
                 WeatherLocationValidationText.Text = $"Location found: {validatedSnapshot.Location}";
-                WeatherLocationValidationText.Foreground = System.Windows.Media.Brushes.LightGreen;
+                WeatherLocationValidationText.Foreground = (Media.Brush)FindResource("TextBrush");
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -464,7 +430,7 @@ public partial class MainWindow : Window
             catch (WeatherServiceException exception)
             {
                 WeatherLocationValidationText.Text = exception.Message;
-                WeatherLocationValidationText.Foreground = System.Windows.Media.Brushes.LightCoral;
+                WeatherLocationValidationText.Foreground = (Media.Brush)FindResource("DangerBrush");
                 _settings.Normalize();
                 _settings.Save();
                 return;
@@ -472,7 +438,7 @@ public partial class MainWindow : Window
             catch
             {
                 WeatherLocationValidationText.Text = "The location could not be validated right now.";
-                WeatherLocationValidationText.Foreground = System.Windows.Media.Brushes.LightCoral;
+                WeatherLocationValidationText.Foreground = (Media.Brush)FindResource("DangerBrush");
                 return;
             }
         }
@@ -536,7 +502,6 @@ public partial class MainWindow : Window
         _settings.TemperatureRefreshSeconds = AppSettings.DefaultTemperatureRefreshSeconds;
         _settings.OverlayWidgetOrder = [.. OverlayWidgetOrderSettings.Defaults.Select(widget => widget.ToString())];
 
-        PositionCombo.SelectedValue = _settings.OverlayPosition.ToString();
         SyncOverlayPositionButtons(_settings.OverlayPosition);
         SyncOverlayWidgetOrderUi();
         ShowClockInOverlayCheckBox.IsChecked = false;
@@ -566,7 +531,9 @@ public partial class MainWindow : Window
         _overlay?.SetBackgroundOpacity(_settings.OverlayBackgroundOpacity);
         _overlay?.SetTextOpacity(_settings.OverlayTextOpacity);
         _overlay?.ApplySystemWidgetSettings(_settings);
+        _overlay?.ApplyNowPlayingSettings(_settings);
         _overlay?.ApplyWidgetOrderSettings(_settings);
+        SyncTrayOverlayPositionMenu(_settings.OverlayPosition);
     }
 
     private void OverlayBackgroundOpacitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -574,6 +541,8 @@ public partial class MainWindow : Window
         var opacity = Math.Clamp(e.NewValue / 100d, 0d, 1d);
         if (OverlayBackgroundOpacityValueText is not null)
             OverlayBackgroundOpacityValueText.Text = $"{(int)Math.Round(e.NewValue)}%";
+        if (OverlayPreviewBackground is not null)
+            OverlayPreviewBackground.Opacity = opacity;
 
         if (_initializingSettings) return;
 
@@ -587,6 +556,8 @@ public partial class MainWindow : Window
         var scale = Math.Clamp(e.NewValue / 100d, 0.5d, 2d);
         if (OverlayScaleValueText is not null)
             OverlayScaleValueText.Text = $"{(int)Math.Round(e.NewValue)}%";
+        if (OverlayPreviewScale is not null)
+            OverlayPreviewScale.ScaleX = OverlayPreviewScale.ScaleY = scale;
 
         if (_initializingSettings) return;
 
@@ -600,6 +571,8 @@ public partial class MainWindow : Window
         var opacity = Math.Clamp(e.NewValue / 100d, 0.15d, 1d);
         if (OverlayTextOpacityValueText is not null)
             OverlayTextOpacityValueText.Text = $"{(int)Math.Round(e.NewValue)}%";
+        if (OverlayPreviewContent is not null)
+            OverlayPreviewContent.Opacity = opacity;
 
         if (_initializingSettings) return;
 
@@ -621,6 +594,7 @@ public partial class MainWindow : Window
         BluetoothDeviceViewModel.SetLowBatteryThreshold(threshold);
         foreach (var device in _batteryService.Devices)
             device.ReevaluateLowBatteryAttention();
+        UpdateDevicesHeadline();
         _settings.Save();
     }
 
@@ -660,63 +634,50 @@ public partial class MainWindow : Window
     private void UpdateEmptyState() =>
         EmptyState.Visibility = _batteryService.Devices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-    private void ShowDashboardView()
+    private void OnDevicePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        SetCurrentView(MainView.Dashboard);
-    }
-
-    private void ShowSettingsView()
-    {
-        SetCurrentView(MainView.Settings);
-    }
-
-    private void ShowAboutView()
-    {
-        SetCurrentView(MainView.About);
-    }
-
-    private void SetCurrentView(MainView view)
-    {
-        if (DashboardView is null || SettingsView is null || AboutView is null) return;
-
-        DashboardView.Visibility = view == MainView.Dashboard ? Visibility.Visible : Visibility.Collapsed;
-        SettingsView.Visibility = view == MainView.Settings ? Visibility.Visible : Visibility.Collapsed;
-        AboutView.Visibility = view == MainView.About ? Visibility.Visible : Visibility.Collapsed;
-        ApplySidebarSelection(view);
-
-        if (view == MainView.Settings)
+        if (e.PropertyName is nameof(BluetoothDeviceViewModel.BatteryLevel)
+            or nameof(BluetoothDeviceViewModel.IsCharging)
+            or nameof(BluetoothDeviceViewModel.DisplayName))
         {
-            Dispatcher.BeginInvoke(UpdateResponsiveLayout, DispatcherPriority.Loaded);
+            UpdateDevicesHeadline();
         }
     }
 
-    private void ApplySidebarSelection(MainView currentView)
+    private void UpdateDevicesHeadline()
     {
-        if (DashboardSidebarButton is null || SettingsSidebarButton is null || AboutSidebarButton is null) return;
+        var devices = _batteryService.Devices;
+        var low = devices.Where(device => device.IsLowBattery).ToList();
 
-        DashboardSidebarButton.Style = (Style)FindResource(currentView == MainView.Dashboard
-            ? "SidebarSelectedButtonStyle"
-            : "SidebarButtonStyle");
-
-        SettingsSidebarButton.Style = (Style)FindResource(currentView == MainView.Settings
-            ? "SidebarSelectedButtonStyle"
-            : "SidebarButtonStyle");
-
-        AboutSidebarButton.Style = (Style)FindResource(currentView == MainView.About
-            ? "SidebarSelectedButtonStyle"
-            : "SidebarButtonStyle");
+        DevicesHeadline.Text = low.Count switch
+        {
+            1 => $"{low[0].DisplayName} is running low",
+            > 1 => $"{low.Count} devices are running low",
+            _ when devices.Count == 0 => "No devices connected",
+            _ when devices.All(device => device.BatteryLevel is null) => "No battery readings yet",
+            _ => "Nothing needs charging"
+        };
     }
 
-    private void SetOverlayPosition(OverlayPosition position, bool updateComboBox, bool updateButtons)
+    private void ShowSettingsView() => SettingsTab.IsChecked = true;
+
+    private void SetCurrentView(MainView view)
     {
+        // The initial tab is checked while the XAML is still loading.
+        if (DevicesView is null || OverlayView is null || SettingsView is null) return;
+
+        DevicesView.Visibility = view == MainView.Devices ? Visibility.Visible : Visibility.Collapsed;
+        OverlayView.Visibility = view == MainView.Overlay ? Visibility.Visible : Visibility.Collapsed;
+        SettingsView.Visibility = view == MainView.Settings ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void SetOverlayPosition(OverlayPosition position)
+    {
+        if (_settings.OverlayPosition == position)
+            return;
+
         _settings.OverlayPosition = position;
-
-        if (updateComboBox)
-            PositionCombo.SelectedValue = position.ToString();
-
-        if (updateButtons)
-            SyncOverlayPositionButtons(position);
-
+        SyncOverlayPositionButtons(position);
         SyncTrayOverlayPositionMenu(position);
         _settings.Save();
         _overlay?.SetPosition(position);
@@ -859,55 +820,26 @@ public partial class MainWindow : Window
         CenterRightPositionButton.IsChecked = position == OverlayPosition.CenterRight;
         BottomLeftPositionButton.IsChecked = position == OverlayPosition.BottomLeft;
         BottomRightPositionButton.IsChecked = position == OverlayPosition.BottomRight;
+
+        OverlayPositionText.Text = GetOverlayPositionLabel(position);
+        OverlayPreview.HorizontalAlignment = position is OverlayPosition.TopLeft or OverlayPosition.CenterLeft or OverlayPosition.BottomLeft
+            ? System.Windows.HorizontalAlignment.Left
+            : System.Windows.HorizontalAlignment.Right;
+        OverlayPreview.VerticalAlignment = position switch
+        {
+            OverlayPosition.TopLeft or OverlayPosition.TopRight => VerticalAlignment.Top,
+            OverlayPosition.CenterLeft or OverlayPosition.CenterRight => VerticalAlignment.Center,
+            _ => VerticalAlignment.Bottom
+        };
     }
 
     private void UpdateWindowStateVisuals()
     {
-        if (MaximizeRestoreButton is not null)
-            MaximizeRestoreButton.Content = WindowState == WindowState.Maximized ? "❐" : "□";
-
-        if (WindowFrame is not null)
-        {
-            WindowFrame.CornerRadius = WindowState == WindowState.Maximized
-                ? new CornerRadius(12)
-                : new CornerRadius(20);
-            WindowFrame.Margin = WindowState == WindowState.Maximized
-                ? new Thickness(8)
-                : new Thickness(0);
-        }
-    }
-
-    private void UpdateResponsiveLayout()
-    {
-        if (SettingsCardsGrid is null
-            || SettingsPrimaryColumnDefinition is null
-            || SettingsGapColumnDefinition is null
-            || SettingsSecondaryColumnDefinition is null
-            || SettingsPrimaryColumn is null
-            || OverlaySettingsCard is null)
-        {
-            return;
-        }
-
-        var compact = ResponsiveLayoutHelper.UseCompactSettingsLayout(SettingsCardsGrid.ActualWidth);
-        SettingsGapColumnDefinition.Width = compact ? new GridLength(0) : new GridLength(24);
-        SettingsPrimaryColumnDefinition.Width = new GridLength(1.05, GridUnitType.Star);
-        SettingsSecondaryColumnDefinition.Width = compact
-            ? new GridLength(0)
-            : new GridLength(1.25, GridUnitType.Star);
-
-        Grid.SetRow(SettingsPrimaryColumn, 0);
-        Grid.SetColumn(SettingsPrimaryColumn, 0);
-        Grid.SetColumnSpan(SettingsPrimaryColumn, 1);
-        SettingsPrimaryColumn.MaxWidth = compact ? double.PositiveInfinity : 560;
-
-        Grid.SetRow(OverlaySettingsCard, compact ? 1 : 0);
-        Grid.SetColumn(OverlaySettingsCard, compact ? 0 : 2);
-        Grid.SetColumnSpan(OverlaySettingsCard, compact ? 3 : 1);
-        OverlaySettingsCard.MaxWidth = compact ? double.PositiveInfinity : 720;
-        OverlaySettingsCard.Margin = compact
-            ? new Thickness(0, 0, 0, 18)
-            : new Thickness(0, 0, 0, 18);
+        var maximized = WindowState == WindowState.Maximized;
+        MaximizeRestoreIcon.Content = FindResource(maximized ? "IconRestore" : "IconMaximize");
+        System.Windows.Automation.AutomationProperties.SetName(MaximizeRestoreButton, maximized ? "Restore" : "Maximize");
+        WindowFrame.CornerRadius = new CornerRadius(maximized ? 0 : WindowCornerRadius);
+        WindowFrame.BorderThickness = new Thickness(maximized ? 0 : 1);
     }
 
     private void UpdateOverlayButtonVisualState()
@@ -918,8 +850,8 @@ public partial class MainWindow : Window
         var overlayVisible = _overlay is not null;
         OverlayButton.Content = overlayVisible ? "Hide overlay" : "Show overlay";
         OverlayButton.Style = (Style)FindResource(overlayVisible
-            ? "PillButtonStyle"
-            : "AccentButtonStyle");
+            ? "GhostButton"
+            : "PrimaryButton");
     }
 
     private readonly Dictionary<PlayStationControllerKind, PlayStationBatteryStatus> _playStationBatteryStatuses = [];
@@ -1040,7 +972,10 @@ public partial class MainWindow : Window
     private void UpdateDeviceStatusText()
     {
         var count = _batteryService.Devices.Count;
-        StatusText.Text = $"{count} connected device{(count == 1 ? "" : "s")} found";
+        StatusText.Text = count == 0
+            ? "Waiting for a device to connect"
+            : $"{count} connected device{(count == 1 ? "" : "s")}";
+        UpdateDevicesHeadline();
     }
 
     private void RestoreDeviceOverlayVisibility(BluetoothDeviceViewModel device)

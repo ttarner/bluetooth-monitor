@@ -31,7 +31,7 @@ Quick facts:
 Known high-value context from recent work:
 
 - The UI has been heavily redesigned into a dark custom-shell dashboard with `Dashboard`, `Settings`, and `About` views inside `MainWindow`.
-- Sidebar order is currently Dashboard at the top, with Settings and About grouped at the bottom.
+- Navigation is three tabs in the title bar: Devices, Overlay, Settings. About is a section at the end of Settings.
 - Overlay positions currently support six options: `TopLeft`, `TopRight`, `CenterLeft`, `CenterRight`, `BottomLeft`, `BottomRight`.
 - The repo has a recurring local WPF build issue where generated files under `src/BluetoothMonitor/obj/Debug/net8.0-windows10.0.19041.0/` can become locked during `dotnet build`.
 - Recent UI work added responsive settings layout behavior plus DPI-aware overlay placement helpers and tests.

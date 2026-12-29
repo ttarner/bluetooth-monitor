@@ -1,0 +1,35 @@
+<Window x:Class="BluetoothMonitor.Views.DeviceAliasDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Rename device"
+        Width="400"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Foreground="{StaticResource TextBrush}"
+        FontFamily="{StaticResource BodyFont}"
+        ShowInTaskbar="False"
+        UseLayoutRounding="True">
+  <Border Background="{StaticResource WindowBrush}" BorderBrush="{StaticResource ControlLineBrush}" BorderThickness="1"
+          CornerRadius="14" Padding="24,22" MouseLeftButtonDown="Surface_MouseLeftButtonDown">
+    <StackPanel>
+      <TextBlock Text="Rename device" Style="{StaticResource PageTitle}" FontSize="22"/>
+      <TextBlock x:Name="DescriptionText" Style="{StaticResource Hint}" Margin="0,6,0,14"/>
+      <TextBox x:Name="AliasTextBox" MaxLength="40" AutomationProperties.Name="Device name"/>
+      <Grid Margin="0,18,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Left" BorderThickness="0" Padding="8,7" Margin="-8,0,0,0"
+                Content="Clear" Click="ClearButton_Click"/>
+        <Button Grid.Column="1" Style="{StaticResource GhostButton}" Content="Cancel" IsCancel="True" Margin="0,0,8,0"/>
+        <Button Grid.Column="2" Style="{StaticResource PrimaryButton}" Content="Save" IsDefault="True" Click="SaveButton_Click"/>
+      </Grid>
+    </StackPanel>
+  </Border>
+</Window>

@@ -258,7 +258,7 @@ public partial class MainWindow : Window
             .MinBy(device => device.BatteryLevel);
         var state = (
             Level: lowest?.BatteryLevel,
-            Color: lowest?.BatteryColor ?? "#A8A297",
+            Color: lowest?.BatteryColor ?? "#B5ACCB",
             LightTaskbar: IsTaskbarLight(),
             Size: Forms.SystemInformation.SmallIconSize.Width);
 

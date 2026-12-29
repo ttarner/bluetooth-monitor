@@ -5,20 +5,28 @@
   </ResourceDictionary.MergedDictionaries>
 
   <!--
-    The interface itself is colourless: graphite surfaces and bone text.
-    Colour is reserved for battery charge (BluetoothDeviceViewModel.BatteryColor) and errors.
+    Aubergine surfaces with a violet accent for controls. Each device type and section has a hue of its own.
+    Green, amber and red mean battery charge (BluetoothDeviceViewModel.BatteryColor), so hues stay clear of them.
   -->
-  <Color x:Key="GraphiteColor">#171615</Color>
-  <SolidColorBrush x:Key="WindowBrush" Color="{StaticResource GraphiteColor}"/>
-  <SolidColorBrush x:Key="SurfaceBrush" Color="#201F1D"/>
-  <SolidColorBrush x:Key="RaisedBrush" Color="#2C2A27"/>
-  <SolidColorBrush x:Key="LineBrush" Color="#383531"/>
-  <SolidColorBrush x:Key="ControlLineBrush" Color="#77716A"/>
-  <SolidColorBrush x:Key="TextBrush" Color="#F3EFE7"/>
-  <SolidColorBrush x:Key="MutedBrush" Color="#A8A297"/>
-  <SolidColorBrush x:Key="InkBrush" Color="#171615"/>
+  <SolidColorBrush x:Key="WindowBrush" Color="#1A1526"/>
+  <SolidColorBrush x:Key="SurfaceBrush" Color="#251E35"/>
+  <SolidColorBrush x:Key="RaisedBrush" Color="#352B4D"/>
+  <SolidColorBrush x:Key="LineBrush" Color="#41365C"/>
+  <SolidColorBrush x:Key="ControlLineBrush" Color="#857AA6"/>
+  <SolidColorBrush x:Key="TextBrush" Color="#F7F3FF"/>
+  <SolidColorBrush x:Key="MutedBrush" Color="#B5ACCB"/>
+  <SolidColorBrush x:Key="InkBrush" Color="#1A1526"/>
+  <SolidColorBrush x:Key="AccentBrush" Color="#AC98FF"/>
   <SolidColorBrush x:Key="DangerBrush" Color="#FF7A70"/>
   <SolidColorBrush x:Key="WarningBrush" Color="#F5B83D"/>
+
+  <SolidColorBrush x:Key="VioletBrush" Color="#AC98FF"/>
+  <SolidColorBrush x:Key="SkyBrush" Color="#6CC6FF"/>
+  <SolidColorBrush x:Key="BlueBrush" Color="#8AA6FF"/>
+  <SolidColorBrush x:Key="PinkBrush" Color="#FF93CF"/>
+  <SolidColorBrush x:Key="AquaBrush" Color="#58DCE0"/>
+  <SolidColorBrush x:Key="OrchidBrush" Color="#DB92F5"/>
+  <SolidColorBrush x:Key="SunBrush" Color="#FFDD75"/>
 
   <!-- Bahnschrift ships with Windows 10 1709 and later. -->
   <FontFamily x:Key="DisplayFont">Bahnschrift, Segoe UI</FontFamily>
@@ -74,16 +82,63 @@
     </Setter>
   </Style>
 
-  <Style x:Key="DeviceIcon" TargetType="ContentControl" BasedOn="{StaticResource Icon}">
+  <!-- An icon on a coloured tile. Background is the tile. -->
+  <Style x:Key="Badge" TargetType="ContentControl" BasedOn="{StaticResource Icon}">
+    <Setter Property="Width" Value="28"/>
+    <Setter Property="Height" Value="28"/>
+    <Setter Property="Padding" Value="5"/>
+    <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+    <Setter Property="Background" Value="{StaticResource VioletBrush}"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ContentControl">
+          <Border Background="{TemplateBinding Background}" CornerRadius="9" Padding="{TemplateBinding Padding}">
+            <Viewbox>
+              <Canvas Width="24" Height="24">
+                <Path Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                      Stroke="{TemplateBinding Foreground}"
+                      StrokeThickness="2"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+              </Canvas>
+            </Viewbox>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key="DeviceBadge" TargetType="ContentControl" BasedOn="{StaticResource Badge}">
     <Setter Property="Content" Value="{StaticResource IconBluetooth}"/>
+    <Setter Property="Background" Value="{StaticResource BlueBrush}"/>
     <Style.Triggers>
-      <DataTrigger Binding="{Binding Category}" Value="Controller"><Setter Property="Content" Value="{StaticResource IconController}"/></DataTrigger>
-      <DataTrigger Binding="{Binding Category}" Value="Keyboard"><Setter Property="Content" Value="{StaticResource IconKeyboard}"/></DataTrigger>
-      <DataTrigger Binding="{Binding Category}" Value="Mouse"><Setter Property="Content" Value="{StaticResource IconMouse}"/></DataTrigger>
-      <DataTrigger Binding="{Binding Category}" Value="Headset"><Setter Property="Content" Value="{StaticResource IconHeadset}"/></DataTrigger>
-      <DataTrigger Binding="{Binding Category}" Value="Audio"><Setter Property="Content" Value="{StaticResource IconAudio}"/></DataTrigger>
-      <DataTrigger Binding="{Binding Category}" Value="Phone"><Setter Property="Content" Value="{StaticResource IconPhone}"/></DataTrigger>
-      <DataTrigger Binding="{Binding Category}" Value="Computer"><Setter Property="Content" Value="{StaticResource IconComputer}"/></DataTrigger>
+      <DataTrigger Binding="{Binding Category}" Value="Controller">
+        <Setter Property="Content" Value="{StaticResource IconController}"/>
+        <Setter Property="Background" Value="{StaticResource VioletBrush}"/>
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Category}" Value="Keyboard">
+        <Setter Property="Content" Value="{StaticResource IconKeyboard}"/>
+        <Setter Property="Background" Value="{StaticResource SkyBrush}"/>
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Category}" Value="Mouse">
+        <Setter Property="Content" Value="{StaticResource IconMouse}"/>
+        <Setter Property="Background" Value="{StaticResource PinkBrush}"/>
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Category}" Value="Headset">
+        <Setter Property="Content" Value="{StaticResource IconHeadset}"/>
+        <Setter Property="Background" Value="{StaticResource OrchidBrush}"/>
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Category}" Value="Audio">
+        <Setter Property="Content" Value="{StaticResource IconAudio}"/>
+        <Setter Property="Background" Value="{StaticResource AquaBrush}"/>
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Category}" Value="Phone">
+        <Setter Property="Content" Value="{StaticResource IconPhone}"/>
+        <Setter Property="Background" Value="{StaticResource BlueBrush}"/>
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Category}" Value="Computer">
+        <Setter Property="Content" Value="{StaticResource IconComputer}"/>
+        <Setter Property="Background" Value="{StaticResource SkyBrush}"/>
+      </DataTrigger>
     </Style.Triggers>
   </Style>
 
@@ -158,7 +213,7 @@
   </Style>
 
   <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
-    <Setter Property="Background" Value="{StaticResource TextBrush}"/>
+    <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
     <Setter Property="BorderThickness" Value="0"/>
     <Setter Property="Padding" Value="17,8"/>
     <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
@@ -223,7 +278,7 @@
             </Trigger>
             <Trigger Property="IsChecked" Value="True">
               <Setter TargetName="Chrome" Property="Background" Value="{StaticResource RaisedBrush}"/>
-              <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+              <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -262,10 +317,10 @@
               <Setter TargetName="Description" Property="Visibility" Value="Collapsed"/>
             </Trigger>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource TextBrush}"/>
+              <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
             </Trigger>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="Track" Property="Background" Value="{StaticResource TextBrush}"/>
+              <Setter TargetName="Track" Property="Background" Value="{StaticResource AccentBrush}"/>
               <Setter TargetName="Track" Property="BorderThickness" Value="0"/>
               <Setter TargetName="Thumb" Property="Margin" Value="5.5,0"/>
               <Setter TargetName="Thumb" Property="Fill" Value="{StaticResource InkBrush}"/>
@@ -295,11 +350,11 @@
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource TextBrush}"/>
+              <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
             </Trigger>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="Chrome" Property="Background" Value="{StaticResource TextBrush}"/>
-              <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource TextBrush}"/>
+              <Setter TargetName="Chrome" Property="Background" Value="{StaticResource AccentBrush}"/>
+              <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
               <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
             </Trigger>
           </ControlTemplate.Triggers>
@@ -316,7 +371,7 @@
     <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
     <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
     <Setter Property="CaretBrush" Value="{StaticResource TextBrush}"/>
-    <Setter Property="SelectionBrush" Value="{StaticResource MutedBrush}"/>
+    <Setter Property="SelectionBrush" Value="{StaticResource AccentBrush}"/>
     <Setter Property="BorderBrush" Value="{StaticResource ControlLineBrush}"/>
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="Template">
@@ -328,7 +383,7 @@
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsKeyboardFocused" Value="True">
-              <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource TextBrush}"/>
+              <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -379,7 +434,7 @@
                   </Border>
                   <ControlTemplate.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
-                      <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource TextBrush}"/>
+                      <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
                     </Trigger>
                   </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -429,7 +484,7 @@
         <ControlTemplate TargetType="Slider">
           <Track x:Name="PART_Track">
             <Track.DecreaseRepeatButton>
-              <RepeatButton Command="Slider.DecreaseLarge" Style="{StaticResource SliderSegment}" Background="{StaticResource TextBrush}"/>
+              <RepeatButton Command="Slider.DecreaseLarge" Style="{StaticResource SliderSegment}" Background="{StaticResource AccentBrush}"/>
             </Track.DecreaseRepeatButton>
             <Track.IncreaseRepeatButton>
               <RepeatButton Command="Slider.IncreaseLarge" Style="{StaticResource SliderSegment}" Background="{StaticResource LineBrush}"/>
@@ -519,7 +574,7 @@
         <ControlTemplate TargetType="ProgressBar">
           <Grid>
             <Border x:Name="PART_Track" CornerRadius="2" Background="{StaticResource LineBrush}"/>
-            <Border x:Name="PART_Indicator" CornerRadius="2" HorizontalAlignment="Left" Background="{StaticResource TextBrush}"/>
+            <Border x:Name="PART_Indicator" CornerRadius="2" HorizontalAlignment="Left" Background="{StaticResource AccentBrush}"/>
           </Grid>
         </ControlTemplate>
       </Setter.Value>
@@ -540,7 +595,7 @@
           <Grid>
             <Border x:Name="PART_Track"/>
             <Grid x:Name="PART_Indicator" HorizontalAlignment="Left" ClipToBounds="True">
-              <Border Background="{TemplateBinding Foreground}" Opacity="0.4"
+              <Border Background="{TemplateBinding Foreground}" Opacity="0.5"
                       CornerRadius="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
             </Grid>
           </Grid>

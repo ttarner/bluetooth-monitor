@@ -73,7 +73,7 @@
                      Visibility="{Binding Weather.IsLoading, Converter={StaticResource BoolToVisibility}}"/>
           <StackPanel Visibility="{Binding Weather.ShowContent, Converter={StaticResource BoolToVisibility}}">
             <DockPanel>
-              <ContentControl Style="{StaticResource WeatherIcon}" Width="26" Height="26" Margin="0,0,9,0"
+              <ContentControl Style="{StaticResource WeatherIcon}" Foreground="{StaticResource SunBrush}" Width="26" Height="26" Margin="0,0,9,0"
                               Visibility="{Binding Weather.HasIcon, Converter={StaticResource BoolToVisibility}}"/>
               <TextBlock DockPanel.Dock="Right" Text="{Binding Weather.Temperature}" FontFamily="{StaticResource DisplayFont}"
                          FontSize="20" Margin="8,0,0,0" VerticalAlignment="Center"/>
@@ -95,34 +95,34 @@
           <UniformGrid Columns="2" Margin="0,0,-16,0">
             <DockPanel Margin="0,2,16,2" Visibility="{Binding SystemWidget.ShowCpu, Converter={StaticResource BoolToVisibility}}">
               <TextBlock Style="{StaticResource StatValue}" Text="{Binding SystemWidget.CpuText}"/>
-              <TextBlock Style="{StaticResource StatLabel}" Text="CPU"/>
+              <TextBlock Style="{StaticResource StatLabel}" Text="CPU" Foreground="{StaticResource SkyBrush}"/>
             </DockPanel>
             <DockPanel Margin="0,2,16,2" Visibility="{Binding SystemWidget.ShowRam, Converter={StaticResource BoolToVisibility}}">
               <TextBlock Style="{StaticResource StatValue}" Text="{Binding SystemWidget.RamText}"/>
-              <TextBlock Style="{StaticResource StatLabel}" Text="RAM"/>
+              <TextBlock Style="{StaticResource StatLabel}" Text="RAM" Foreground="{StaticResource PinkBrush}"/>
             </DockPanel>
             <DockPanel Margin="0,2,16,2" Visibility="{Binding SystemWidget.ShowCpuTemperature, Converter={StaticResource BoolToVisibility}}">
               <TextBlock Style="{StaticResource StatValue}" Text="{Binding SystemWidget.CpuTemperatureText}"/>
-              <TextBlock Style="{StaticResource StatLabel}" Text="CPU temp"/>
+              <TextBlock Style="{StaticResource StatLabel}" Text="CPU temp" Foreground="{StaticResource SkyBrush}"/>
             </DockPanel>
             <DockPanel Margin="0,2,16,2" Visibility="{Binding SystemWidget.ShowGpuTemperature, Converter={StaticResource BoolToVisibility}}">
               <TextBlock Style="{StaticResource StatValue}" Text="{Binding SystemWidget.GpuTemperatureText}"/>
-              <TextBlock Style="{StaticResource StatLabel}" Text="GPU temp"/>
+              <TextBlock Style="{StaticResource StatLabel}" Text="GPU temp" Foreground="{StaticResource VioletBrush}"/>
             </DockPanel>
             <DockPanel Margin="0,2,16,2" Visibility="{Binding SystemWidget.ShowNetworkIn, Converter={StaticResource BoolToVisibility}}">
               <TextBlock Style="{StaticResource StatValue}" Text="{Binding SystemWidget.NetworkInText}"/>
-              <TextBlock Style="{StaticResource StatLabel}" Text="Down"/>
+              <TextBlock Style="{StaticResource StatLabel}" Text="Down" Foreground="{StaticResource AquaBrush}"/>
             </DockPanel>
             <DockPanel Margin="0,2,16,2" Visibility="{Binding SystemWidget.ShowNetworkOut, Converter={StaticResource BoolToVisibility}}">
               <TextBlock Style="{StaticResource StatValue}" Text="{Binding SystemWidget.NetworkOutText}"/>
-              <TextBlock Style="{StaticResource StatLabel}" Text="Up"/>
+              <TextBlock Style="{StaticResource StatLabel}" Text="Up" Foreground="{StaticResource AquaBrush}"/>
             </DockPanel>
           </UniformGrid>
         </StackPanel>
 
         <DockPanel x:Name="NowPlayingSection" Margin="6,5,6,8"
                    Visibility="{Binding NowPlaying.IsVisible, Converter={StaticResource BoolToVisibility}}">
-          <ContentControl Style="{StaticResource Icon}" Width="20" Height="20" Margin="3,0,12,0" Content="{StaticResource IconSound}"/>
+          <ContentControl Style="{StaticResource Icon}" Width="20" Height="20" Margin="3,0,12,0" Content="{StaticResource IconSound}" Foreground="{StaticResource PinkBrush}"/>
           <StackPanel VerticalAlignment="Center">
             <TextBlock Text="{Binding NowPlaying.Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
             <TextBlock Text="{Binding NowPlaying.RomajiTitle}" FontSize="11" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"
@@ -142,8 +142,8 @@
                   <ColumnDefinition Width="*"/>
                   <ColumnDefinition Width="5"/>
                 </Grid.ColumnDefinitions>
-                <Border Background="#26F3EFE7" CornerRadius="9"/>
-                <Border Grid.Column="1" Width="3" Height="12" HorizontalAlignment="Right" CornerRadius="0,2,2,0" Background="#59F3EFE7"/>
+                <Border Background="#26F7F3FF" CornerRadius="9"/>
+                <Border Grid.Column="1" Width="3" Height="12" HorizontalAlignment="Right" CornerRadius="0,2,2,0" Background="#59F7F3FF"/>
                 <ProgressBar Style="{StaticResource Charge}" Tag="9"
                              Value="{Binding BatteryWidth, Mode=OneWay}" Foreground="{Binding BatteryColor}"/>
                 <DockPanel Margin="10,0,11,0">

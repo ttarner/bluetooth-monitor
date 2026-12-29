@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
   <!-- 32 px and up. AppIconSmall.svg covers 16 to 24 px. The dark keyline keeps the shape visible on light backgrounds. -->
-  <g fill="#171615" stroke="#171615" stroke-width="12">
+  <g fill="#1A1526" stroke="#1A1526" stroke-width="12">
     <path d="M228 92h8a10 10 0 0 1 10 10v52a10 10 0 0 1-10 10h-8z"/>
     <rect x="10" y="16" width="218" height="224" rx="56"/>
   </g>
-  <path d="M228 92h8a10 10 0 0 1 10 10v52a10 10 0 0 1-10 10h-8z" fill="#F3EFE7"/>
-  <rect x="17" y="23" width="204" height="210" rx="49" fill="#171615" stroke="#F3EFE7" stroke-width="14"/>
+  <path d="M228 92h8a10 10 0 0 1 10 10v52a10 10 0 0 1-10 10h-8z" fill="#F7F3FF"/>
+  <rect x="17" y="23" width="204" height="210" rx="49" fill="#1A1526" stroke="#F7F3FF" stroke-width="14"/>
   <path d="M69 44H167a12 12 0 0 1 12 12V200a12 12 0 0 1-12 12H69a31 31 0 0 1-31-31V75a31 31 0 0 1 31-31z" fill="#6FD08C"/>
-  <path d="M78 99l60 58-30 29V70l30 29-60 58" fill="none" stroke="#171615" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M78 99l60 58-30 29V70l30 29-60 58" fill="none" stroke="#1A1526" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

@@ -126,7 +126,7 @@ public sealed class BluetoothDeviceViewModel : INotifyPropertyChanged
     public double BatteryWidth => Math.Max(0, Math.Min(100, BatteryLevel ?? 0));
     public string BatteryColor => BatteryLevel is int level
         ? InterpolateBatteryColor(Math.Clamp(level, 0, 100))
-        : "#B5ACCB";
+        : "#A9BAC8";
     /// <summary>The line under the name: the original name when renamed, then what the battery is doing.</summary>
     public string DetailText
     {

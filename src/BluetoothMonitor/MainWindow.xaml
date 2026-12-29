@@ -261,14 +261,14 @@
                 <Border CornerRadius="8">
                   <Border.Background>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                      <GradientStop Color="#5746AE" Offset="0"/>
-                      <GradientStop Color="#C468B2" Offset="0.45"/>
-                      <GradientStop Color="#FFB79E" Offset="0.75"/>
+                      <GradientStop Color="#2E7FC2" Offset="0"/>
+                      <GradientStop Color="#7CC3DE" Offset="0.45"/>
+                      <GradientStop Color="#FFD9A8" Offset="0.75"/>
                     </LinearGradientBrush>
                   </Border.Background>
                 </Border>
-                <Path Stretch="Fill" VerticalAlignment="Bottom" Height="110" Margin="0,0,0,10" Fill="#6A3F8F" Data="M0,60 L70,18 L120,46 L190,0 L270,52 L320,30 L360,56 V120 H0 Z"/>
-                <Border VerticalAlignment="Bottom" Height="52" CornerRadius="0,0,8,8" Background="#3C2A66"/>
+                <Path Stretch="Fill" VerticalAlignment="Bottom" Height="110" Margin="0,0,0,10" Fill="#2C7A83" Data="M0,60 L70,18 L120,46 L190,0 L270,52 L320,30 L360,56 V120 H0 Z"/>
+                <Border VerticalAlignment="Bottom" Height="52" CornerRadius="0,0,8,8" Background="#17505E"/>
                 <Grid x:Name="OverlayPositionGrid">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -310,7 +310,14 @@
                   </Grid.LayoutTransform>
                   <Border x:Name="OverlayPreviewBackground" CornerRadius="5" Background="{StaticResource WindowBrush}"/>
                   <StackPanel x:Name="OverlayPreviewContent" Width="56" Margin="6">
-                    <Rectangle Width="24" Height="6" HorizontalAlignment="Left" RadiusX="2" RadiusY="2" Fill="{StaticResource TextBrush}"/>
+                    <Grid Height="6">
+                    <Rectangle Width="24" HorizontalAlignment="Left" RadiusX="2" RadiusY="2" Fill="{StaticResource TextBrush}"/>
+                    <StackPanel x:Name="OverlayPreviewAccents" Orientation="Horizontal" HorizontalAlignment="Right">
+                      <Ellipse Width="6" Height="6" Tag="SunBrush"/>
+                      <Ellipse Width="6" Height="6" Margin="2,0" Tag="PinkBrush"/>
+                      <Ellipse Width="6" Height="6" Tag="SkyBrush"/>
+                    </StackPanel>
+                  </Grid>
                     <Rectangle Height="6" Margin="0,5,0,0" RadiusX="2" RadiusY="2" Fill="#6FD08C"/>
                     <Rectangle Height="6" Width="30" Margin="0,3,0,0" HorizontalAlignment="Left" RadiusX="2" RadiusY="2" Fill="#F5B83D"/>
                   </StackPanel>
@@ -363,6 +370,28 @@
               </Grid>
             </StackPanel>
           </Grid>
+
+          <Border Style="{StaticResource Section}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="190"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,4,20,0">
+                <ContentControl Style="{StaticResource Badge}" Content="{StaticResource IconDrop}" Background="{StaticResource BlueBrush}" Margin="0,0,11,0"/>
+                <TextBlock Text="Colors" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Margin="0,4,0,0">
+                <StackPanel Orientation="Horizontal">
+                  <RadioButton x:Name="ColorModeColorButton" Style="{StaticResource Choice}" GroupName="OverlayColorMode"
+                               Content="Color" Tag="Color" Checked="OverlayColorMode_Checked"/>
+                  <RadioButton x:Name="ColorModeWhiteButton" Style="{StaticResource Choice}" GroupName="OverlayColorMode"
+                               Content="White" Tag="White" Checked="OverlayColorMode_Checked"/>
+                </StackPanel>
+                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="White keeps color for battery levels only."/>
+              </StackPanel>
+            </Grid>
+          </Border>
 
           <Border Style="{StaticResource Section}">
             <Grid>
@@ -492,7 +521,7 @@
               </Grid.ColumnDefinitions>
               <StackPanel Margin="0,4,20,0">
                 <StackPanel Orientation="Horizontal">
-                  <ContentControl Style="{StaticResource Badge}" Content="{StaticResource IconGrip}" Background="{StaticResource VioletBrush}" Margin="0,0,11,0"/>
+                  <ContentControl Style="{StaticResource Badge}" Content="{StaticResource IconGrip}" Background="{StaticResource AquaBrush}" Margin="0,0,11,0"/>
                   <TextBlock Text="Order" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
                 </StackPanel>
                 <TextBlock Text="Drag to rearrange, top to bottom." Style="{StaticResource Hint}" Margin="0,6,0,0"/>
@@ -527,7 +556,7 @@
               </Grid.ColumnDefinitions>
               <StackPanel Margin="0,4,20,0">
                 <StackPanel Orientation="Horizontal">
-                  <ContentControl Style="{StaticResource Badge}" Content="{StaticResource IconPower}" Background="{StaticResource VioletBrush}" Margin="0,0,11,0"/>
+                  <ContentControl Style="{StaticResource Badge}" Content="{StaticResource IconPower}" Background="{StaticResource BlueBrush}" Margin="0,0,11,0"/>
                   <TextBlock Text="Startup" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
                 </StackPanel>
               </StackPanel>

@@ -30,6 +30,7 @@ public sealed class AppSettings
     public double OverlayBackgroundOpacity { get; set; } = 0.78d;
     public double OverlayTextOpacity { get; set; } = 1d;
     public double OverlayScale { get; set; } = 1d;
+    public OverlayColorMode OverlayColorMode { get; set; } = OverlayColorMode.Color;
     public bool ShowClockInOverlay { get; set; }
     public bool ShowCpuInOverlay { get; set; }
     public bool ShowCpuTemperatureInOverlay { get; set; }
@@ -68,6 +69,8 @@ public sealed class AppSettings
 
     public void Normalize()
     {
+        if (!Enum.IsDefined(OverlayColorMode))
+            OverlayColorMode = OverlayColorMode.Color;
         LowBatteryThreshold = Math.Clamp(LowBatteryThreshold, MinimumLowBatteryThreshold, MaximumLowBatteryThreshold);
         WeatherRefreshMinutes = Math.Clamp(WeatherRefreshMinutes, MinimumWeatherRefreshMinutes, MaximumWeatherRefreshMinutes);
         TemperatureRefreshSeconds = Math.Clamp(TemperatureRefreshSeconds, MinimumTemperatureRefreshSeconds, MaximumTemperatureRefreshSeconds);

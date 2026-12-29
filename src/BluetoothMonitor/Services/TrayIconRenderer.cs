@@ -11,8 +11,8 @@ namespace BluetoothMonitor.Services;
 public static class TrayIconRenderer
 {
     private const double GridSize = 16d;
-    private static readonly Color DarkOutline = Color.FromRgb(0x1A, 0x15, 0x26);
-    private static readonly Color LightOutline = Color.FromRgb(0xF7, 0xF3, 0xFF);
+    private static readonly Color DarkOutline = Color.FromRgb(0x0F, 0x18, 0x22);
+    private static readonly Color LightOutline = Color.FromRgb(0xF3, 0xF8, 0xFC);
 
     /// <param name="level">Charge from 0 to 100, or null for an empty battery.</param>
     /// <param name="fill">Colour of the charge.</param>

@@ -109,6 +109,7 @@ public partial class MainWindow : Window
         SyncOverlayWidgetOrderUi();
         BluetoothDeviceViewModel.SetLowBatteryThreshold(_settings.LowBatteryThreshold);
         SyncOverlayPositionButtons(_settings.OverlayPosition);
+        SyncOverlayColorMode(_settings.OverlayColorMode);
         _initializingSettings = false;
         _batteryService = new BluetoothBatteryService(Dispatcher);
         _playStationBatteryService = new PlayStationBatteryService();
@@ -258,7 +259,7 @@ public partial class MainWindow : Window
             .MinBy(device => device.BatteryLevel);
         var state = (
             Level: lowest?.BatteryLevel,
-            Color: lowest?.BatteryColor ?? "#B5ACCB",
+            Color: lowest?.BatteryColor ?? "#A9BAC8",
             LightTaskbar: IsTaskbarLight(),
             Size: Forms.SystemInformation.SmallIconSize.Width);
 
@@ -383,6 +384,29 @@ public partial class MainWindow : Window
         SetOverlayPosition(position);
     }
 
+    private void OverlayColorMode_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_initializingSettings
+            || sender is not System.Windows.Controls.RadioButton { Tag: string tag }
+            || !Enum.TryParse<OverlayColorMode>(tag, out var mode))
+        {
+            return;
+        }
+
+        _settings.OverlayColorMode = mode;
+        _settings.Save();
+        SyncOverlayColorMode(mode);
+        _overlay?.SetColorMode(mode);
+    }
+
+    private void SyncOverlayColorMode(OverlayColorMode mode)
+    {
+        ColorModeColorButton.IsChecked = mode == OverlayColorMode.Color;
+        ColorModeWhiteButton.IsChecked = mode == OverlayColorMode.White;
+        foreach (var accent in OverlayPreviewAccents.Children.OfType<System.Windows.Shapes.Ellipse>())
+            accent.Fill = (Media.Brush)FindResource(mode == OverlayColorMode.White ? "TextBrush" : accent.Tag);
+    }
+
     private void StartupOption_Changed(object sender, RoutedEventArgs e)
     {
         if (_initializingSettings) return;
@@ -501,6 +525,7 @@ public partial class MainWindow : Window
 
         _settings.OverlayPosition = OverlayPosition.TopRight;
         _settings.OverlayScale = 1d;
+        _settings.OverlayColorMode = OverlayColorMode.Color;
         _settings.OverlayBackgroundOpacity = 0.78d;
         _settings.OverlayTextOpacity = 1d;
         _settings.ShowClockInOverlay = false;
@@ -517,6 +542,7 @@ public partial class MainWindow : Window
         _settings.OverlayWidgetOrder = [.. OverlayWidgetOrderSettings.Defaults.Select(widget => widget.ToString())];
 
         SyncOverlayPositionButtons(_settings.OverlayPosition);
+        SyncOverlayColorMode(_settings.OverlayColorMode);
         SyncOverlayWidgetOrderUi();
         ShowClockInOverlayCheckBox.IsChecked = false;
         ShowCpuInOverlayCheckBox.IsChecked = false;
@@ -542,6 +568,7 @@ public partial class MainWindow : Window
         _settings.Save();
         _overlay?.SetPosition(_settings.OverlayPosition);
         _overlay?.SetScale(_settings.OverlayScale);
+        _overlay?.SetColorMode(_settings.OverlayColorMode);
         _overlay?.SetBackgroundOpacity(_settings.OverlayBackgroundOpacity);
         _overlay?.SetTextOpacity(_settings.OverlayTextOpacity);
         _overlay?.ApplySystemWidgetSettings(_settings);

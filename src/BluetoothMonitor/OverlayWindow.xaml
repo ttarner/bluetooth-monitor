@@ -6,7 +6,7 @@
         ResizeMode="NoResize"
         AllowsTransparency="True"
         Background="Transparent"
-        Foreground="{StaticResource TextBrush}"
+        Foreground="{DynamicResource OverlayTextBrush}"
         FontFamily="{StaticResource BodyFont}"
         ShowInTaskbar="False"
         Topmost="True"
@@ -14,10 +14,11 @@
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
   <Window.Resources>
+    <!-- Overlay*Brush resources come from SetColorMode. -->
     <!-- Label left, value right. Collapsed cells leave no gap in the grid. -->
     <Style x:Key="StatLabel" TargetType="TextBlock">
       <Setter Property="FontSize" Value="12"/>
-      <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource OverlayMutedBrush}"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
     <Style x:Key="StatValue" TargetType="TextBlock">
@@ -49,7 +50,7 @@
       <ScaleTransform x:Name="OverlayScaleTransform"/>
     </Grid.LayoutTransform>
 
-    <Border x:Name="OverlayBackground" Background="{StaticResource WindowBrush}" CornerRadius="14"/>
+    <Border x:Name="OverlayBackground" Background="{DynamicResource OverlaySurfaceBrush}" CornerRadius="14"/>
 
     <StackPanel x:Name="OverlayContent" Margin="8,5">
       <TextBlock Text="No devices connected" FontSize="13" Margin="6,6">
@@ -69,21 +70,21 @@
       <StackPanel x:Name="OverlayWidgetsPanel">
         <Grid x:Name="WeatherSection" Margin="6,5"
               Visibility="{Binding Weather.IsVisible, Converter={StaticResource BoolToVisibility}}">
-          <TextBlock Text="Loading weather…" FontSize="12" Foreground="{StaticResource MutedBrush}"
+          <TextBlock Text="Loading weather…" FontSize="12" Foreground="{DynamicResource OverlayMutedBrush}"
                      Visibility="{Binding Weather.IsLoading, Converter={StaticResource BoolToVisibility}}"/>
           <StackPanel Visibility="{Binding Weather.ShowContent, Converter={StaticResource BoolToVisibility}}">
             <DockPanel>
-              <ContentControl Style="{StaticResource WeatherIcon}" Foreground="{StaticResource SunBrush}" Width="26" Height="26" Margin="0,0,9,0"
+              <ContentControl Style="{StaticResource WeatherIcon}" Foreground="{DynamicResource OverlayWeatherBrush}" Width="26" Height="26" Margin="0,0,9,0"
                               Visibility="{Binding Weather.HasIcon, Converter={StaticResource BoolToVisibility}}"/>
               <TextBlock DockPanel.Dock="Right" Text="{Binding Weather.Temperature}" FontFamily="{StaticResource DisplayFont}"
                          FontSize="20" Margin="8,0,0,0" VerticalAlignment="Center"/>
               <StackPanel VerticalAlignment="Center">
                 <TextBlock Text="{Binding Weather.Condition}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Text="{Binding Weather.Location}" FontSize="11" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding Weather.Location}" FontSize="11" Foreground="{DynamicResource OverlayMutedBrush}" TextTrimming="CharacterEllipsis"/>
               </StackPanel>
             </DockPanel>
             <TextBlock Text="{Binding Weather.ErrorMessage}" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"
-                       Foreground="{StaticResource DangerBrush}"
+                       Foreground="{DynamicResource OverlayErrorBrush}"
                        Visibility="{Binding Weather.HasError, Converter={StaticResource BoolToVisibility}}"/>
           </StackPanel>
         </Grid>
@@ -95,39 +96,39 @@
           <UniformGrid Columns="2" Margin="0,0,-16,0">
             <DockPanel Margin="0,2,16,2" Visibility="{Binding SystemWidget.ShowCpu, Converter={StaticResource BoolToVisibility}}">
               <TextBlock Style="{StaticResource StatValue}" Text="{Binding SystemWidget.CpuText}"/>
-              <TextBlock Style="{StaticResource StatLabel}" Text="CPU" Foreground="{StaticResource SkyBrush}"/>
+              <TextBlock Style="{StaticResource StatLabel}" Text="CPU" Foreground="{DynamicResource OverlayCpuBrush}"/>
             </DockPanel>
             <DockPanel Margin="0,2,16,2" Visibility="{Binding SystemWidget.ShowRam, Converter={StaticResource BoolToVisibility}}">
               <TextBlock Style="{StaticResource StatValue}" Text="{Binding SystemWidget.RamText}"/>
-              <TextBlock Style="{StaticResource StatLabel}" Text="RAM" Foreground="{StaticResource PinkBrush}"/>
+              <TextBlock Style="{StaticResource StatLabel}" Text="RAM" Foreground="{DynamicResource OverlayRamBrush}"/>
             </DockPanel>
             <DockPanel Margin="0,2,16,2" Visibility="{Binding SystemWidget.ShowCpuTemperature, Converter={StaticResource BoolToVisibility}}">
               <TextBlock Style="{StaticResource StatValue}" Text="{Binding SystemWidget.CpuTemperatureText}"/>
-              <TextBlock Style="{StaticResource StatLabel}" Text="CPU temp" Foreground="{StaticResource SkyBrush}"/>
+              <TextBlock Style="{StaticResource StatLabel}" Text="CPU temp" Foreground="{DynamicResource OverlayCpuBrush}"/>
             </DockPanel>
             <DockPanel Margin="0,2,16,2" Visibility="{Binding SystemWidget.ShowGpuTemperature, Converter={StaticResource BoolToVisibility}}">
               <TextBlock Style="{StaticResource StatValue}" Text="{Binding SystemWidget.GpuTemperatureText}"/>
-              <TextBlock Style="{StaticResource StatLabel}" Text="GPU temp" Foreground="{StaticResource VioletBrush}"/>
+              <TextBlock Style="{StaticResource StatLabel}" Text="GPU temp" Foreground="{DynamicResource OverlayGpuBrush}"/>
             </DockPanel>
             <DockPanel Margin="0,2,16,2" Visibility="{Binding SystemWidget.ShowNetworkIn, Converter={StaticResource BoolToVisibility}}">
               <TextBlock Style="{StaticResource StatValue}" Text="{Binding SystemWidget.NetworkInText}"/>
-              <TextBlock Style="{StaticResource StatLabel}" Text="Down" Foreground="{StaticResource AquaBrush}"/>
+              <TextBlock Style="{StaticResource StatLabel}" Text="Down" Foreground="{DynamicResource OverlayNetworkBrush}"/>
             </DockPanel>
             <DockPanel Margin="0,2,16,2" Visibility="{Binding SystemWidget.ShowNetworkOut, Converter={StaticResource BoolToVisibility}}">
               <TextBlock Style="{StaticResource StatValue}" Text="{Binding SystemWidget.NetworkOutText}"/>
-              <TextBlock Style="{StaticResource StatLabel}" Text="Up" Foreground="{StaticResource AquaBrush}"/>
+              <TextBlock Style="{StaticResource StatLabel}" Text="Up" Foreground="{DynamicResource OverlayNetworkBrush}"/>
             </DockPanel>
           </UniformGrid>
         </StackPanel>
 
         <DockPanel x:Name="NowPlayingSection" Margin="6,5,6,8"
                    Visibility="{Binding NowPlaying.IsVisible, Converter={StaticResource BoolToVisibility}}">
-          <ContentControl Style="{StaticResource Icon}" Width="20" Height="20" Margin="3,0,12,0" Content="{StaticResource IconSound}" Foreground="{StaticResource PinkBrush}"/>
+          <ContentControl Style="{StaticResource Icon}" Width="20" Height="20" Margin="3,0,12,0" Content="{StaticResource IconSound}" Foreground="{DynamicResource OverlayMusicBrush}"/>
           <StackPanel VerticalAlignment="Center">
             <TextBlock Text="{Binding NowPlaying.Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-            <TextBlock Text="{Binding NowPlaying.RomajiTitle}" FontSize="11" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"
+            <TextBlock Text="{Binding NowPlaying.RomajiTitle}" FontSize="11" Foreground="{DynamicResource OverlayMutedBrush}" TextTrimming="CharacterEllipsis"
                        Visibility="{Binding NowPlaying.HasRomajiTitle, Converter={StaticResource BoolToVisibility}}"/>
-            <TextBlock Text="{Binding NowPlaying.Artist}" FontSize="12" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="{Binding NowPlaying.Artist}" FontSize="12" Foreground="{DynamicResource OverlayMutedBrush}" TextTrimming="CharacterEllipsis"/>
             <TextBlock Text="{Binding NowPlaying.MediaTag}" FontSize="11" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
                        Visibility="{Binding NowPlaying.HasMediaTag, Converter={StaticResource BoolToVisibility}}"/>
           </StackPanel>
@@ -142,8 +143,8 @@
                   <ColumnDefinition Width="*"/>
                   <ColumnDefinition Width="5"/>
                 </Grid.ColumnDefinitions>
-                <Border Background="#26F7F3FF" CornerRadius="9"/>
-                <Border Grid.Column="1" Width="3" Height="12" HorizontalAlignment="Right" CornerRadius="0,2,2,0" Background="#59F7F3FF"/>
+                <Border Background="#26FFFFFF" CornerRadius="9"/>
+                <Border Grid.Column="1" Width="3" Height="12" HorizontalAlignment="Right" CornerRadius="0,2,2,0" Background="#59FFFFFF"/>
                 <ProgressBar Style="{StaticResource Charge}" Tag="9"
                              Value="{Binding BatteryWidth, Mode=OneWay}" Foreground="{Binding BatteryColor}"/>
                 <DockPanel Margin="10,0,11,0">

@@ -137,7 +137,7 @@ Recent design direction visible in XAML:
 - custom title bar
 - left sidebar navigation
 - rounded cards
-- aubergine and violet styling, with a hue per device type and green to red reserved for battery charge
+- ink blue and sky blue styling, with a hue per device type and green to red reserved for battery charge
 - responsive card/list behavior within the fixed minimum window size
 - explicit 8 px rounded main-window clipping to keep the custom shell visually clean on Windows
 

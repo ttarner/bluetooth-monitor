@@ -102,6 +102,8 @@ When changing the custom window or overlay:
 
 Icons are 24 x 24 stroke geometries in `Themes/Icons.xaml`, shown with the `Icon` style. Add new ones there instead of using emoji, icon fonts or external libraries.
 
+The app icon is drawn in `Assets/AppIcon.svg` (32 px and up) and `Assets/AppIconSmall.svg` (16 to 24 px). `AppIcon.ico` and `AppIconSource.png` are exported from them, so change the SVGs first. The tray icon is drawn at runtime by `Services/TrayIconRenderer.cs`.
+
 ## Accessibility and readability
 
 No explicit accessibility framework or automation strategy was detected.

@@ -13,12 +13,12 @@ public sealed class SystemOverlayWidgetViewModel : INotifyPropertyChanged
     private bool _showNetworkIn = true;
     private bool _showNetworkOut = true;
     private string _timeText = "--:--";
-    private string _cpuText = "CPU --";
-    private string _cpuTemperatureText = "CPU TMP --";
-    private string _gpuTemperatureText = "GPU TMP --";
-    private string _ramText = "RAM --";
-    private string _networkInText = "IN --";
-    private string _networkOutText = "OUT --";
+    private string _cpuText = "--";
+    private string _cpuTemperatureText = "--";
+    private string _gpuTemperatureText = "--";
+    private string _ramText = "--";
+    private string _networkInText = "--";
+    private string _networkOutText = "--";
 
     public bool ShowClock
     {

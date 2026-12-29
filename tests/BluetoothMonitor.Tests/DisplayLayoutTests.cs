@@ -37,11 +37,4 @@ public sealed class DisplayLayoutTests
         Assert.AreEqual(1232, result.MaxWidth);
         Assert.AreEqual(672, result.MaxHeight);
     }
-
-    [TestMethod]
-    public void ResponsiveLayoutHelper_UsesCompactLayoutBelowThreshold()
-    {
-        Assert.IsTrue(ResponsiveLayoutHelper.UseCompactSettingsLayout(1180));
-        Assert.IsFalse(ResponsiveLayoutHelper.UseCompactSettingsLayout(1500));
-    }
 }

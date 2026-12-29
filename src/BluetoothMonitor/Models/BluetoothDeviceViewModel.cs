@@ -53,7 +53,7 @@ public sealed class BluetoothDeviceViewModel : INotifyPropertyChanged
         set
         {
             if (Set(ref _isConnected, value))
-                OnPropertyChanged(nameof(StatusText));
+                OnPropertyChanged(nameof(DetailText));
         }
     }
 
@@ -63,21 +63,17 @@ public sealed class BluetoothDeviceViewModel : INotifyPropertyChanged
         set
         {
             if (Set(ref _isCharging, value))
+            {
+                OnPropertyChanged(nameof(DetailText));
                 UpdateLowBatteryAttentionState();
+            }
         }
     }
 
     public BluetoothDeviceCategory Category
     {
         get => _category;
-        set
-        {
-            if (Set(ref _category, value))
-            {
-                OnPropertyChanged(nameof(CategoryIcon));
-                OnPropertyChanged(nameof(CategoryBadgeColor));
-            }
-        }
+        set => Set(ref _category, value);
     }
 
     public bool ShowInOverlay
@@ -86,12 +82,7 @@ public sealed class BluetoothDeviceViewModel : INotifyPropertyChanged
         set
         {
             if (Set(ref _showInOverlay, value))
-            {
-                OnPropertyChanged(nameof(OverlayVisibilityIcon));
                 OnPropertyChanged(nameof(OverlayVisibilityTooltip));
-                OnPropertyChanged(nameof(OverlayVisibilityButtonBackground));
-                OnPropertyChanged(nameof(OverlayVisibilityButtonForeground));
-            }
         }
     }
 
@@ -105,10 +96,8 @@ public sealed class BluetoothDeviceViewModel : INotifyPropertyChanged
             {
                 OnPropertyChanged(nameof(HasAlias));
                 OnPropertyChanged(nameof(DisplayName));
-                OnPropertyChanged(nameof(AliasText));
+                OnPropertyChanged(nameof(DetailText));
                 OnPropertyChanged(nameof(AliasTooltip));
-                OnPropertyChanged(nameof(AliasButtonBackground));
-                OnPropertyChanged(nameof(AliasButtonForeground));
             }
         }
     }
@@ -123,6 +112,7 @@ public sealed class BluetoothDeviceViewModel : INotifyPropertyChanged
             {
                 OnPropertyChanged(nameof(HasBatteryWarning));
                 OnPropertyChanged(nameof(BatteryWarningTooltip));
+                OnPropertyChanged(nameof(DetailText));
             }
         }
     }
@@ -136,51 +126,28 @@ public sealed class BluetoothDeviceViewModel : INotifyPropertyChanged
     public double BatteryWidth => Math.Max(0, Math.Min(100, BatteryLevel ?? 0));
     public string BatteryColor => BatteryLevel is int level
         ? InterpolateBatteryColor(Math.Clamp(level, 0, 100))
-        : "#9299A8";
-    public string BatteryOutlineColor => BatteryLevel is int ? BatteryColor : "#748091";
-    public string BatteryTipColor => BatteryOutlineColor;
-    public string BatteryEmptySegmentColor => "#2D3946";
-    public string BatterySegment1Color => GetBatterySegmentColor(1);
-    public string BatterySegment2Color => GetBatterySegmentColor(2);
-    public string BatterySegment3Color => GetBatterySegmentColor(3);
-    public string BatterySegment4Color => GetBatterySegmentColor(4);
-    public string StatusText => IsConnected ? "Connected" : "Not connected";
+        : "#A8A297";
+    /// <summary>The line under the name: the original name when renamed, then what the battery is doing.</summary>
+    public string DetailText
+    {
+        get
+        {
+            var state = !IsConnected ? "Not connected"
+                : BatteryLevel is null && !HasBatteryWarning ? "No battery reading"
+                : IsCharging ? "Charging"
+                : "Connected";
+            return HasAlias ? $"{Name}, {char.ToLowerInvariant(state[0])}{state[1..]}" : state;
+        }
+    }
+    public bool IsLowBattery => BatteryLevel is int level
+        && level <= s_lowBatteryThresholdPercent
+        && !IsCharging;
     public bool HasAlias => !string.IsNullOrWhiteSpace(Alias);
     public string DisplayName => HasAlias ? Alias : Name;
-    public string AliasText => HasAlias ? Alias : string.Empty;
-    public string CategoryIcon => Category switch
-    {
-        BluetoothDeviceCategory.Controller => "🎮",
-        BluetoothDeviceCategory.Keyboard => "⌨",
-        BluetoothDeviceCategory.Mouse => "🖱",
-        BluetoothDeviceCategory.Headset => "🎧",
-        BluetoothDeviceCategory.Audio => "🔊",
-        BluetoothDeviceCategory.Phone => "📱",
-        BluetoothDeviceCategory.Computer => "💻",
-        _ => "BT"
-    };
-    public string CategoryBadgeColor => Category switch
-    {
-        BluetoothDeviceCategory.Controller => "#31415C",
-        BluetoothDeviceCategory.Keyboard => "#3A3E5B",
-        BluetoothDeviceCategory.Mouse => "#3A4A5B",
-        BluetoothDeviceCategory.Headset => "#4A3858",
-        BluetoothDeviceCategory.Audio => "#4E3F35",
-        BluetoothDeviceCategory.Phone => "#2F4A52",
-        BluetoothDeviceCategory.Computer => "#34444D",
-        _ => "#2D3946"
-    };
-    public string OverlayVisibilityIcon => ShowInOverlay ? "👁" : "🚫";
     public string OverlayVisibilityTooltip => ShowInOverlay
         ? "Hide this device from the overlay"
         : "Show this device in the overlay";
-    public string OverlayVisibilityButtonBackground => ShowInOverlay ? "#304E4A" : "#3A3240";
-    public string OverlayVisibilityButtonForeground => ShowInOverlay ? "#9CF5EA" : "#F2B6D6";
-    public string AliasTooltip => HasAlias
-        ? "Edit this device alias"
-        : "Set a device alias";
-    public string AliasButtonBackground => HasAlias ? "#30453D" : "#353945";
-    public string AliasButtonForeground => HasAlias ? "#B7F2C8" : "#D2DAE7";
+    public string AliasTooltip => "Rename this device";
     public int LowBatteryAttentionSequence
     {
         get => _lowBatteryAttentionSequence;
@@ -209,7 +176,8 @@ public sealed class BluetoothDeviceViewModel : INotifyPropertyChanged
         if (batteryChanged)
             OnBatteryVisualsChanged();
 
-        Set(ref _isCharging, isCharging, nameof(IsCharging));
+        if (Set(ref _isCharging, isCharging, nameof(IsCharging)))
+            OnPropertyChanged(nameof(DetailText));
         UpdateLowBatteryAttentionState();
     }
 
@@ -224,7 +192,10 @@ public sealed class BluetoothDeviceViewModel : INotifyPropertyChanged
         field = value;
         OnPropertyChanged(propertyName);
         if (propertyName == nameof(Name))
+        {
             OnPropertyChanged(nameof(DisplayName));
+            OnPropertyChanged(nameof(DetailText));
+        }
         return true;
     }
 
@@ -233,11 +204,7 @@ public sealed class BluetoothDeviceViewModel : INotifyPropertyChanged
 
     private void UpdateLowBatteryAttentionState()
     {
-        var isLowBattery = _batteryLevel is int level
-            && level <= s_lowBatteryThresholdPercent
-            && !_isCharging;
-
-        if (isLowBattery)
+        if (IsLowBattery)
         {
             if (_isLowBatteryAttentionActive)
                 return;
@@ -257,32 +224,16 @@ public sealed class BluetoothDeviceViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(BatteryText));
         OnPropertyChanged(nameof(BatteryWidth));
         OnPropertyChanged(nameof(BatteryColor));
-        OnPropertyChanged(nameof(BatteryOutlineColor));
-        OnPropertyChanged(nameof(BatteryTipColor));
-        OnPropertyChanged(nameof(BatterySegment1Color));
-        OnPropertyChanged(nameof(BatterySegment2Color));
-        OnPropertyChanged(nameof(BatterySegment3Color));
-        OnPropertyChanged(nameof(BatterySegment4Color));
-    }
-
-    private string GetBatterySegmentColor(int segmentIndex)
-    {
-        if (BatteryLevel is not int level)
-            return BatteryEmptySegmentColor;
-
-        var filledSegments = Math.Clamp((int)Math.Ceiling(level / 25d), 0, 4);
-        return segmentIndex <= filledSegments
-            ? BatteryColor
-            : BatteryEmptySegmentColor;
+        OnPropertyChanged(nameof(DetailText));
     }
 
     private static string InterpolateBatteryColor(int level)
     {
         // Smooth red -> amber -> green gradient so every percentage has a
         // color that reflects its level instead of jumping between buckets.
-        var low = (R: 255, G: 95, B: 86);
-        var middle = (R: 255, G: 209, B: 102);
-        var high = (R: 85, G: 224, B: 122);
+        var low = (R: 255, G: 98, B: 89);
+        var middle = (R: 245, G: 184, B: 61);
+        var high = (R: 111, G: 208, B: 140);
 
         var (from, to, amount) = level <= 50
             ? (low, middle, level / 50d)

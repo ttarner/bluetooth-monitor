@@ -14,60 +14,30 @@ Main UI files:
 
 ## Current visual direction
 
-The app currently uses a custom dark-mode UI with:
+One idea: every device row is a battery. The row is the battery body, the tinted fill is the charge.
 
-- custom title bar
-- custom sidebar navigation
-- rounded cards
-- teal/cyan accent color
-- dark navy/charcoal gradients
-- white or muted blue-gray typography
-
-This is not a default WPF window chrome design.
+- the interface is colourless (graphite surfaces, bone text); colour means battery charge, plus warnings and errors
+- selected and primary controls are solid bone with dark text, never tinted
+- `Bahnschrift` for titles and numbers, Segoe UI for everything else
+- styles live in `Themes/Theme.xaml`, stroke icons in `Themes/Icons.xaml`; reuse them rather than setting colours locally
+- settings are sections split by hairlines, not nested cards
 
 ## Main window constraints
 
-Detected from `MainWindow.xaml`:
-
-- width: `900`
-- height: `680`
-- `MinWidth="900"`
-- `MinHeight="680"`
-- `WindowStyle="None"`
-- `ResizeMode="CanResize"`
-- `Background="Transparent"`
-- custom `WindowChrome`
-- explicit rounded clipping with an 8 px visual corner radius
-
-Agents should assume layout regressions are easy to introduce near the minimum size, in maximized mode, and at 125%-200% display scaling.
+- default 900 x 680, minimum 760 x 560 (also set as `MinimumWindowWidth`/`MinimumWindowHeight` in code-behind)
+- `WindowStyle="None"` with a custom `WindowChrome`; the 56 px title bar is the caption, so controls in it need `WindowChrome.IsHitTestVisibleInChrome="True"`
+- explicit rounded clipping with an 8 px corner radius
 
 ## View structure
 
-Current content areas inside `MainWindow`:
-
-- `DashboardView`
-- `SettingsView`
-- `AboutView`
-
-Current sidebar buttons:
-
-- `DashboardSidebarButton`
-- `SettingsSidebarButton`
-- `AboutSidebarButton`
-
-Current sidebar layout intent:
-
-- Dashboard at top
-- Settings near bottom
-- About last
+Tabs in the title bar (`DevicesTab`, `OverlayTab`, `SettingsTab`) switch between `DevicesView`, `OverlayView` and `SettingsView`. The show/hide overlay button is always visible in the title bar.
 
 ## Overlay UI constraints
 
 Detected from `OverlayWindow.xaml`:
 
 - `SizeToContent="WidthAndHeight"`
-- `MinHeight="96"`
-- `MaxHeight="400"`
+- one slab with a fixed width of 248, so changing values never move it
 - `WindowStyle="None"`
 - `AllowsTransparency="True"`
 - `Topmost="True"`
@@ -85,8 +55,7 @@ Overlay behavior expectations:
 - device cards expand across the available content width
 - dashboard content starts visually from the left
 - settings are grouped into consistent cards
-- About is a view, not a popup window
-- selected sidebar and segmented options have a stronger teal-highlighted state
+- About is a section in Settings, not a popup window
 - per-device overlay visibility uses an icon-based toggle affordance
 
 ## UI editing rules
@@ -101,11 +70,8 @@ Overlay behavior expectations:
 
 Known sensitive areas based on recent changes:
 
-- overlay position segmented buttons
-- adaptive settings single-column vs two-column layout
-- settings card widths and cropping
+- overlay position picker and its live preview
 - slider value columns
-- sidebar spacing and bottom alignment
 - device card width adaptation
 - compact device-card density on the dashboard
 - overlay width and widget text stability
@@ -134,16 +100,7 @@ When changing the custom window or overlay:
 
 ## Icon guidance
 
-Observed current icon sources:
-
-- `Segoe MDL2 Assets` for shell/sidebar glyphs
-- emoji/text glyphs for some device and status affordances
-- vector shapes in XAML for some segmented controls
-
-When possible:
-
-- prefer built-in WPF-friendly glyphs or vector shapes
-- avoid adding external icon libraries for small UI tweaks
+Icons are 24 x 24 stroke geometries in `Themes/Icons.xaml`, shown with the `Icon` style. Add new ones there instead of using emoji, icon fonts or external libraries.
 
 ## Accessibility and readability
 

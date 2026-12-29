@@ -64,9 +64,9 @@ From `src/BluetoothMonitor/BluetoothMonitor.csproj`:
 
 Current main views are:
 
-- `DashboardView`
+- `DevicesView`
 - `SettingsView`
-- `AboutView`
+- `OverlayView`
 
 `MainWindow` also coordinates:
 
@@ -137,7 +137,7 @@ Recent design direction visible in XAML:
 - custom title bar
 - left sidebar navigation
 - rounded cards
-- teal accent styling
+- colourless graphite and bone styling, with colour reserved for battery charge
 - responsive card/list behavior within the fixed minimum window size
 - explicit 8 px rounded main-window clipping to keep the custom shell visually clean on Windows
 
